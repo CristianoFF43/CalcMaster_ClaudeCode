@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // CalcMaster - Redefinir senha por link de recovery
 // ============================================================
 
@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import type { FormEvent, CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import PasswordInput from '@/components/ui/PasswordInput'
 
 type Step = 'loading' | 'form' | 'success' | 'error'
@@ -30,6 +31,8 @@ function cleanupAuthUrl() {
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const [step, setStep] = useState<Step>('loading')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -121,7 +124,7 @@ export default function ResetPasswordPage() {
 
   if (step === 'loading') {
     return (
-      <div style={{ ...s.container }}>
+      <div style={{ ...s.container, padding: isMobile ? (isNarrow ? 14 : 16) : 24 }}>
         <div style={s.spinner} />
         <style>{spinnerCSS}</style>
         <p style={{ color: '#9CA3AF', fontSize: 15, marginTop: 16 }}>Validando link...</p>
@@ -130,26 +133,16 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div style={s.container}>
+    <div style={{ ...s.container, padding: isMobile ? (isNarrow ? 14 : 16) : 24 }}>
       <style>{spinnerCSS + focusCSS}</style>
 
-      <div style={s.card}>
+      <div style={{ ...s.card, padding: isMobile ? (isNarrow ? '24px 16px' : '28px 20px') : '36px 32px' }}>
         <div style={s.logoArea}>
-          <svg width="60" height="60" viewBox="0 0 96 96" fill="none"
-            style={{ filter: 'drop-shadow(0 4px 20px rgba(124,58,237,0.45))' }}>
-            <circle cx="48" cy="48" r="48" fill="#12121A" />
-            <circle cx="48" cy="48" r="46" fill="url(#lg2)" fillOpacity="0.12" />
-            <circle cx="48" cy="48" r="46" stroke="url(#lg2)" strokeWidth="1.5" />
-            <text x="48" y="63" textAnchor="middle"
-              fontFamily="'Georgia',serif" fontSize="52" fontWeight="700" fill="url(#lg2)">S</text>
-            <defs>
-              <linearGradient id="lg2" x1="20" y1="20" x2="76" y2="76" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#A78BFA" />
-                <stop offset="100%" stopColor="#7C3AED" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span style={s.brand}>Calc<span style={s.brandAccent}>Master</span></span>
+          <img
+            src="/logo-calcmaster.png"
+            alt="CalcMaster"
+            style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 142) : 160 }}
+          />
         </div>
 
         {step === 'error' && (
@@ -295,15 +288,14 @@ const s: Record<string, CSSProperties> = {
     alignItems: 'center',
     marginBottom: 28,
   },
-  brand: {
-    fontSize: 22,
-    fontWeight: 700,
-    color: '#F8F8FF',
-    fontFamily: '"Space Grotesk", system-ui, sans-serif',
-    letterSpacing: '-0.5px',
-    marginTop: 8,
+  logoImage: {
+    width: 160,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
+    filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
-  brandAccent: { color: '#7C3AED' },
   heading: {
     color: '#F8F8FF',
     fontSize: 22,

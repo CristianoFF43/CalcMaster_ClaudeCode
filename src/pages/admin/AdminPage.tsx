@@ -42,9 +42,18 @@ export default function AdminPage() {
         flexShrink: 0,
       }}>
         <div style={{ padding: isMobile ? '0 16px 12px' : '0 20px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <p style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 12, color: '#A78BFA', letterSpacing: 2, textTransform: 'uppercase', margin: '0 0 4px' }}>
-            CalcMaster
-          </p>
+          <img
+            src="/logo-calcmaster.png"
+            alt="CalcMaster"
+            style={{
+              width: isMobile ? 132 : 144,
+              maxWidth: '100%',
+              height: 'auto',
+              display: 'block',
+              background: 'transparent',
+              marginBottom: 8,
+            }}
+          />
           <h2 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: isMobile ? 20 : 18, color: '#F8F8FF', margin: '0 0 12px', fontWeight: 700 }}>
             Admin
           </h2>
@@ -173,3 +182,4 @@ export default function AdminPage() {
     </div>
   )
 }
+

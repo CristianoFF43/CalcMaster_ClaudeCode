@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // CalcMaster — Esqueci minha senha
 // Envia e-mail de redefinição via Supabase
 // ============================================================
@@ -7,11 +7,14 @@ import { useState } from 'react'
 import type { FormEvent, CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 type Step = 'form' | 'sent'
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const [step, setStep]     = useState<Step>('form')
   const [email, setEmail]   = useState('')
   const [error, setError]   = useState<string | null>(null)
@@ -34,27 +37,17 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div style={s.container}>
+    <div style={{ ...s.container, padding: isMobile ? (isNarrow ? 14 : 16) : 24 }}>
       <style>{spinnerCSS + focusCSS}</style>
 
-      <div style={s.card}>
+      <div style={{ ...s.card, padding: isMobile ? (isNarrow ? '24px 16px' : '28px 20px') : '36px 32px' }}>
         {/* Logo */}
         <div style={s.logoArea}>
-          <svg width="60" height="60" viewBox="0 0 96 96" fill="none"
-            style={{ filter: 'drop-shadow(0 4px 20px rgba(124,58,237,0.45))' }}>
-            <circle cx="48" cy="48" r="48" fill="#12121A" />
-            <circle cx="48" cy="48" r="46" fill="url(#lg)" fillOpacity="0.12" />
-            <circle cx="48" cy="48" r="46" stroke="url(#lg)" strokeWidth="1.5" />
-            <text x="48" y="63" textAnchor="middle"
-              fontFamily="'Georgia',serif" fontSize="52" fontWeight="700" fill="url(#lg)">Σ</text>
-            <defs>
-              <linearGradient id="lg" x1="20" y1="20" x2="76" y2="76" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#A78BFA" />
-                <stop offset="100%" stopColor="#7C3AED" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span style={s.brand}>Calc<span style={s.brandAccent}>Master</span></span>
+          <img
+            src="/logo-calcmaster.png"
+            alt="CalcMaster"
+            style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 142) : 160 }}
+          />
         </div>
 
         {step === 'sent' ? (
@@ -124,12 +117,14 @@ const s: Record<string, CSSProperties> = {
     display: 'flex', flexDirection: 'column',
     alignItems: 'center', marginBottom: 28,
   },
-  brand: {
-    fontSize: 22, fontWeight: 700, color: '#F8F8FF',
-    fontFamily: '"Space Grotesk", system-ui, sans-serif',
-    letterSpacing: '-0.5px', marginTop: 8,
+  logoImage: {
+    width: 160,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
+    filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
-  brandAccent: { color: '#7C3AED' },
   heading: {
     color: '#F8F8FF', fontSize: 22, fontWeight: 600,
     margin: '0 0 6px', fontFamily: '"Space Grotesk", system-ui, sans-serif',
@@ -165,3 +160,4 @@ const s: Record<string, CSSProperties> = {
 
 const spinnerCSS = `@keyframes spin { to { transform: rotate(360deg); } }`
 const focusCSS   = `input:focus { border-color: rgba(124,58,237,0.6) !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }`
+

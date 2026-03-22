@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // CalcMaster — Landing Page
 // Rota: /  (pública, antes do login)
 // ============================================================
@@ -77,35 +77,49 @@ const TESTIMONIALS = [
 export default function LandingPage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const sp = (d: string, m: string) => isMobile ? m : d  // shorthand padding helper
 
   return (
     <div style={styles.root}>
       {/* ── Header ─────────────────────────────────────── */}
       <header style={styles.header}>
-        <div style={{ ...styles.headerInner, padding: sp('16px 32px', '12px 16px') }}>
+        <div
+          style={{
+            ...styles.headerInner,
+            padding: sp('16px 32px', '12px 16px'),
+            gap: isNarrow ? 8 : 0,
+            flexWrap: isNarrow ? 'wrap' : 'nowrap',
+          }}
+        >
           <div style={styles.logo} onClick={() => navigate('/')}>
-            <svg width="32" height="32" viewBox="0 0 96 96" fill="none">
-              <circle cx="48" cy="48" r="48" fill="#12121A" />
-              <circle cx="48" cy="48" r="46" stroke="url(#hGrad)" strokeWidth="1.5" />
-              <text x="48" y="63" textAnchor="middle" fontFamily="Georgia,serif"
-                fontSize="52" fontWeight="700" fill="url(#hGrad)">Σ</text>
-              <defs>
-                <linearGradient id="hGrad" x1="20" y1="20" x2="76" y2="76" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#A78BFA" />
-                  <stop offset="100%" stopColor="#7C3AED" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span style={styles.logoText}>Calc<span style={styles.logoAccent}>Master</span></span>
+            <img
+              src="/logo-calcmaster.png"
+              alt="CalcMaster"
+              style={{
+                ...styles.logoImage,
+                width: isMobile ? (isNarrow ? 94 : 112) : 138,
+              }}
+            />
           </div>
-          <div style={{ ...styles.headerActions, gap: isMobile ? 8 : 10 }}>
-            <button style={styles.headerBtn} onClick={() => navigate('/login')}>
+          <div style={{ ...styles.headerActions, gap: isNarrow ? 6 : isMobile ? 8 : 10, marginLeft: isNarrow ? 'auto' : 0 }}>
+            <button
+              style={{
+                ...styles.headerBtn,
+                fontSize: isNarrow ? 13 : isMobile ? 14 : 15,
+                padding: isNarrow ? '8px 11px' : isMobile ? '8px 13px' : '9px 16px',
+              }}
+              onClick={() => navigate('/login')}
+            >
               Entrar
             </button>
             <motion.button
               className="upgrade-pulse"
-              style={styles.headerUpgradeBtn}
+              style={{
+                ...styles.headerUpgradeBtn,
+                fontSize: isNarrow ? 13 : isMobile ? 14 : 15,
+                padding: isNarrow ? '8px 11px' : isMobile ? '8px 13px' : '9px 16px',
+              }}
               onClick={() => navigate('/upgrade')}
               whileTap={{ scale: 0.98 }}
             >
@@ -322,8 +336,11 @@ export default function LandingPage() {
       <footer style={styles.footer}>
         <div style={styles.footerInner}>
           <div style={styles.footerLogo}>
-            <span style={{ color: '#7C3AED', fontWeight: 700 }}>Σ</span>{' '}
-            Calc<span style={{ color: '#7C3AED' }}>Master</span>
+            <img
+              src="/logo-calcmaster.png"
+              alt="CalcMaster"
+              style={{ ...styles.footerLogoImage, width: isMobile ? 116 : 132 }}
+            />
           </div>
           <div style={styles.footerLinks}>
             <span style={styles.footerLink}>Termos de Uso</span>
@@ -375,17 +392,15 @@ const styles: Record<string, React.CSSProperties> = {
   logo: {
     display: 'flex',
     alignItems: 'center',
-    gap: 10,
     cursor: 'pointer',
   },
-  logoText: {
-    fontFamily: '"Syne", system-ui, sans-serif',
-    fontSize: 20,
-    fontWeight: 700,
-    color: '#F8F8FF',
-    letterSpacing: '-0.3px',
+  logoImage: {
+    width: 138,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
   },
-  logoAccent: { color: '#7C3AED' },
   headerBtn: {
     background: 'rgba(124,58,237,0.15)',
     border: '1px solid rgba(124,58,237,0.4)',
@@ -748,10 +763,15 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 12,
   },
   footerLogo: {
-    fontFamily: '"Syne", system-ui, sans-serif',
-    fontSize: 18,
-    fontWeight: 700,
-    color: '#F8F8FF',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  footerLogoImage: {
+    width: 132,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
   },
   footerLinks: {
     display: 'flex',
@@ -771,3 +791,4 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
   },
 }
+

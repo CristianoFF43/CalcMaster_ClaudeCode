@@ -35,7 +35,7 @@ const STAGGER = {
 }
 
 export default function Dashboard() {
-  const { user, isAdmin }  = useAuth()
+  const { user, isAdmin, plan } = useAuth()
   const streak        = useStreak(user?.id)
   const xp            = useXP(user?.id)
   const dailyProgress = useDailyProgress(user?.id, 3)
@@ -66,10 +66,28 @@ export default function Dashboard() {
             <p style={styles.greeting}>Bem-vindo de volta,</p>
             <h1 style={{ ...styles.name, fontSize: isMobile ? 24 : 32 }}>{displayName}</h1>
           </motion.div>
-          <motion.div variants={FADE_UP} style={{ ...styles.headerMeta, marginTop: isMobile ? 8 : 0, gap: isNarrow ? 8 : 10 }}>
+          <motion.div
+            variants={FADE_UP}
+            style={{
+              ...styles.headerMeta,
+              marginTop: isMobile ? 8 : 0,
+              gap: isNarrow ? 8 : 10,
+              flexWrap: isMobile ? 'wrap' : 'nowrap',
+              justifyContent: isMobile ? 'flex-start' : 'flex-end',
+            }}
+          >
             <span style={styles.dateChip}>
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
+            {isMobile && plan === 'started' && !isAdmin && (
+              <button
+                className="upgrade-pulse"
+                onClick={() => navigate('/upgrade')}
+                style={styles.mobileUpgradeBtn}
+              >
+                Upgrade →
+              </button>
+            )}
             {isAdmin && (
               <button
                 onClick={() => navigate('/admin')}
@@ -312,6 +330,19 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
     fontFamily: 'inherit',
     transition: 'all 0.15s',
+  },
+  mobileUpgradeBtn: {
+    background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
+    border: '1px solid rgba(167,139,250,0.4)',
+    borderRadius: 20,
+    padding: '6px 14px',
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#F8F8FF',
+    cursor: 'pointer',
+    fontFamily: '"Outfit", system-ui, sans-serif',
+    boxShadow: '0 0 12px rgba(124,58,237,0.3)',
+    whiteSpace: 'nowrap',
   },
   dateChip: {
     background: 'rgba(255,255,255,0.06)',

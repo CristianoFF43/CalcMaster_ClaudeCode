@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // CalcMaster — Página de Login (Bloco 2)
 // Dois métodos: e-mail + senha  |  link mágico
 // ============================================================
@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import type { FormEvent, CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import PasswordInput from '@/components/ui/PasswordInput'
 
 type Method = 'password' | 'magic'
@@ -16,6 +17,8 @@ type MagicStep = 'form' | 'sent'
 export default function MagicLinkPage() {
   const { sendMagicLink, signInWithPassword, signUpWithPassword, isLoading, user, isReady } = useAuth()
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
 
   // Navega ao dashboard assim que a sessão for confirmada pelo AuthContext
   // (evita race condition entre navigate() imediato e onAuthStateChange)
@@ -86,7 +89,7 @@ export default function MagicLinkPage() {
   // ─── Loading ──────────────────────────────────────────────
 
   if (isLoading) return (
-    <div style={s.container}>
+    <div style={{ ...s.container, padding: isMobile ? (isNarrow ? 14 : 16) : 24 }}>
       <div style={s.spinner} />
       <style>{spinnerCSS}</style>
     </div>
@@ -95,27 +98,17 @@ export default function MagicLinkPage() {
   // ─── Render ───────────────────────────────────────────────
 
   return (
-    <div style={s.container}>
+    <div style={{ ...s.container, padding: isMobile ? (isNarrow ? 14 : 16) : 24 }}>
       <style>{spinnerCSS + focusCSS}</style>
 
-      <div style={s.card}>
+      <div style={{ ...s.card, padding: isMobile ? (isNarrow ? '24px 16px' : '28px 20px') : '36px 32px' }}>
         {/* Logo */}
         <div style={s.logoArea}>
-          <svg width="72" height="72" viewBox="0 0 96 96" fill="none"
-            style={{ filter: 'drop-shadow(0 4px 24px rgba(124,58,237,0.5))' }}>
-            <circle cx="48" cy="48" r="48" fill="#12121A" />
-            <circle cx="48" cy="48" r="46" fill="url(#lg)" fillOpacity="0.12" />
-            <circle cx="48" cy="48" r="46" stroke="url(#lg)" strokeWidth="1.5" />
-            <text x="48" y="63" textAnchor="middle"
-              fontFamily="'Georgia',serif" fontSize="52" fontWeight="700" fill="url(#lg)">Σ</text>
-            <defs>
-              <linearGradient id="lg" x1="20" y1="20" x2="76" y2="76" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#A78BFA" />
-                <stop offset="100%" stopColor="#7C3AED" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span style={s.brand}>Calc<span style={s.brandAccent}>Master</span></span>
+          <img
+            src="/logo-calcmaster.png"
+            alt="CalcMaster"
+            style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 146) : 168 }}
+          />
           <p style={s.tagline}>Calcule mais rápido que uma calculadora.</p>
         </div>
 
@@ -348,19 +341,18 @@ const s: Record<string, CSSProperties> = {
     alignItems: 'center',
     marginBottom: 28,
   },
-  brand: {
-    fontSize: 24,
-    fontWeight: 700,
-    color: '#F8F8FF',
-    fontFamily: '"Space Grotesk", system-ui, sans-serif',
-    letterSpacing: '-0.5px',
-    marginTop: 8,
+  logoImage: {
+    width: 168,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
+    filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
-  brandAccent: { color: '#7C3AED' },
   tagline: {
     color: '#9CA3AF',
     fontSize: 13,
-    marginTop: 4,
+    marginTop: 8,
   },
   tabs: {
     display: 'flex',
@@ -491,3 +483,4 @@ const s: Record<string, CSSProperties> = {
 
 const spinnerCSS = `@keyframes spin { to { transform: rotate(360deg); } }`
 const focusCSS = `input:focus { border-color: rgba(124,58,237,0.6) !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }`
+

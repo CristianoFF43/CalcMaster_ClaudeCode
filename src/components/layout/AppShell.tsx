@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // CalcMaster — AppShell
 // Desktop: sidebar lateral | Mobile: bottom navigation bar
 // ============================================================
@@ -21,7 +21,7 @@ const NAV_ITEMS = [
 ]
 
 export default function AppShell({ children }: AppShellProps) {
-  const { user, signOut } = useAuth()
+  const { user, signOut, plan, isAdmin } = useAuth()
   const streak   = useStreak(user?.id)
   const xp       = useXP(user?.id)
   const navigate = useNavigate()
@@ -36,10 +36,11 @@ export default function AppShell({ children }: AppShellProps) {
         <aside style={styles.sidebar}>
           {/* Logo */}
           <div style={styles.logo} onClick={() => navigate('/dashboard')}>
-            <span style={styles.logoMath}>∑</span>
-            <span style={styles.logoText}>
-              Calc<span style={styles.logoAccent}>Master</span>
-            </span>
+            <img
+              src="/logo-calcmaster.png"
+              alt="CalcMaster"
+              style={styles.logoImage}
+            />
           </div>
 
           {/* XP mini bar */}
@@ -82,6 +83,16 @@ export default function AppShell({ children }: AppShellProps) {
               </NavLink>
             ))}
           </nav>
+
+          {plan === 'started' && !isAdmin && (
+            <button
+              className="upgrade-pulse"
+              onClick={() => navigate('/upgrade')}
+              style={styles.sidebarUpgradeBtn}
+            >
+              Upgrade →
+            </button>
+          )}
 
           {/* Streak */}
           <div style={styles.streakWidget}>
@@ -150,13 +161,17 @@ const styles: Record<string, React.CSSProperties> = {
     height: '100vh', gap: 8,
   },
   logo: {
-    display: 'flex', alignItems: 'center', gap: 10,
+    display: 'flex', alignItems: 'center',
     padding: '0 20px 20px', cursor: 'pointer',
     borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: 8,
   },
-  logoMath: { fontSize: 26, color: '#7C3AED', fontFamily: '"Syne", system-ui, sans-serif', fontWeight: 700, lineHeight: 1 },
-  logoText: { fontSize: 18, fontWeight: 700, fontFamily: '"Syne", system-ui, sans-serif', color: '#F8F8FF', letterSpacing: '-0.3px' },
-  logoAccent: { color: '#7C3AED' },
+  logoImage: {
+    width: 132,
+    maxWidth: '100%',
+    height: 'auto',
+    display: 'block',
+    background: 'transparent',
+  },
   xpMini: { padding: '0 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: 8 },
   xpMiniHeader: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 },
   xpLevel: { fontFamily: '"DM Mono", monospace', fontSize: 11, fontWeight: 500, color: '#7C3AED', background: 'rgba(124,58,237,0.12)', padding: '2px 6px', borderRadius: 4 },
@@ -179,6 +194,20 @@ const styles: Record<string, React.CSSProperties> = {
     position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)',
     width: 3, height: 20,
     background: '#7C3AED', borderRadius: '0 2px 2px 0',
+  },
+  sidebarUpgradeBtn: {
+    margin: '8px 12px 6px',
+    background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
+    border: '1px solid rgba(167,139,250,0.45)',
+    borderRadius: 10,
+    color: '#F8F8FF',
+    fontSize: 14,
+    fontWeight: 700,
+    padding: '10px 12px',
+    cursor: 'pointer',
+    fontFamily: '"Outfit", system-ui, sans-serif',
+    letterSpacing: '0.01em',
+    boxShadow: '0 0 14px rgba(124,58,237,0.32)',
   },
   streakWidget: {
     margin: '8px 12px',
@@ -218,3 +247,4 @@ const styles: Record<string, React.CSSProperties> = {
   },
   mobileNavItemActive: { color: '#C4B5FD' },
 }
+

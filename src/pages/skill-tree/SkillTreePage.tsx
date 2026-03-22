@@ -54,8 +54,8 @@ const NODE_POSITIONS: Record<string, { x: number; y: number }> = {
   'applications':   { x: 88, y: 86 },
 }
 
-// ── Conexões — malha estruturada (horizontal + vertical + diagonais) ───
-// Forma um poliedro planar com todas as fases interligadas em ordem
+// ── Conexões — malha pedagógica (horizontal + vertical) ───────────────
+// Fluxo visual mais claro para evitar cruzamentos e leitura confusa.
 const CONNECTIONS: Array<[string, string]> = [
   // Horizontal Fase 1 (1→2→3→4→5→6)
   ['vocabulary', 'x11'],
@@ -109,18 +109,9 @@ const CONNECTIONS: Array<[string, string]> = [
   ['x4', 'urdhva_3x3'],
   ['x3', 'nikhilam_mixed'],
   ['nikhilam_above', 'division'],
-  ['urdhva_2x2', 'division'],
+  ['urdhva_2x2', 'applications'],
   ['yaavadunam', 'applications'],
 
-  // Diagonais de reforço (criam a "face" do poliedro)
-  ['vocabulary', 'x7'],
-  ['x11', 'x5'],
-  ['nikhilam_complement', 'ekanyunena'],
-  ['ekadhikena', 'technique_pick'],
-  ['x7', 'x4'],
-  ['nikhilam_mult', 'nikhilam_above'],
-  ['x8', 'urdhva_3x3'],
-  ['nikhilam_above', 'nikhilam_mixed'],
 ]
 
 const STATUS_COLORS: Record<NodeStatus, { bg: string; border: string; glow: string }> = {
@@ -300,8 +291,10 @@ export default function SkillTreePage() {
                   key={`${from}-${to}`}
                   x1={p1.x} y1={p1.y}
                   x2={p2.x} y2={p2.y}
-                  stroke={isActive ? 'rgba(124,58,237,0.3)' : 'rgba(255,255,255,0.04)'}
-                  strokeWidth={isActive ? '0.4' : '0.2'}
+                  stroke={isActive ? 'rgba(167,139,250,0.52)' : 'rgba(255,255,255,0.08)'}
+                  strokeWidth={isActive ? '0.42' : '0.22'}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   filter={isActive ? 'url(#glow)' : undefined}
                 />
               )
