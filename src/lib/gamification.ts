@@ -267,29 +267,57 @@ export async function completeLessonProgress(
   const newStatus    = accuracy >= 80 ? 'completed' : 'in_progress'
   const now          = new Date().toISOString()
 
-  // Busca registro existente
-  const { data: existing, error: selErr } = await (supabase as any)
+  // Busca registros existentes (evita maybeSingle para não quebrar com duplicatas antigas)
+  const { data: existingRows, error: selErr } = await (supabase as any)
     .from('user_progress')
-    .select('id, sessions_count, accuracy')
+    .select('id, sessions_count, accuracy, best_time')
     .eq('user_id', userId)
     .eq('module_id', moduleId)
-    .maybeSingle()
+    .order('last_session_at', { ascending: false, nullsFirst: false })
 
-  if (selErr) console.error('[completeLessonProgress] select error:', selErr)
+  if (selErr) {
+    console.error('[completeLessonProgress] select error:', selErr)
+    return { xpGained: 0, newAchievements: [], error: 'progress_select_failed' }
+  }
 
-  const bestAccuracy = Math.max((existing?.accuracy as number) ?? 0, accuracy)
-  const sessions     = ((existing?.sessions_count as number) ?? 0) + 1
+  const rows = (existingRows ?? []) as Array<{
+    id: string
+    sessions_count: number | null
+    accuracy: number | null
+    best_time: number | null
+  }>
+  const existing = rows[0] ?? null
+
+  const maxAccuracy = rows.reduce((acc, r) => Math.max(acc, r.accuracy ?? 0), 0)
+  const maxSessions = rows.reduce((acc, r) => Math.max(acc, r.sessions_count ?? 0), 0)
+  const currentBestTime = rows.reduce<number | null>((acc, r) => {
+    if (r.best_time == null) return acc
+    if (acc == null) return r.best_time
+    return Math.min(acc, r.best_time)
+  }, null)
+
+  const bestAccuracy = Math.max(maxAccuracy, accuracy)
+  const sessions     = maxSessions + 1
+  const bestTime = timeSeconds == null
+    ? currentBestTime
+    : (currentBestTime == null ? timeSeconds : Math.min(currentBestTime, timeSeconds))
 
   if (existing) {
     const { error: updErr } = await (supabase as any).from('user_progress').update({
       status:          newStatus,
       accuracy:        bestAccuracy,
       sessions_count:  sessions,
-      best_time:       timeSeconds ?? null,
+      best_time:       bestTime,
       last_session_at: now,
       ...(newStatus === 'completed' ? { completed_at: now } : {}),
-    }).eq('id', (existing as { id: string }).id)
-    if (updErr) console.error('[completeLessonProgress] update error:', updErr)
+    })
+      .eq('user_id', userId)
+      .eq('module_id', moduleId)
+
+    if (updErr) {
+      console.error('[completeLessonProgress] update error:', updErr)
+      return { xpGained: 0, newAchievements: [], error: 'progress_update_failed' }
+    }
   } else {
     const { error: insErr } = await (supabase as any).from('user_progress').insert({
       user_id:         userId,
@@ -297,11 +325,14 @@ export async function completeLessonProgress(
       status:          newStatus,
       accuracy,
       sessions_count:  1,
-      best_time:       timeSeconds ?? null,
+      best_time:       bestTime,
       last_session_at: now,
       ...(newStatus === 'completed' ? { completed_at: now } : {}),
     })
-    if (insErr) console.error('[completeLessonProgress] insert error:', insErr)
+    if (insErr) {
+      console.error('[completeLessonProgress] insert error:', insErr)
+      return { xpGained: 0, newAchievements: [], error: 'progress_insert_failed' }
+    }
   }
 
   // XP base da lição

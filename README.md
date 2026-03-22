@@ -1,73 +1,87 @@
-# React + TypeScript + Vite
+# CalcMaster App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web de aprendizado de cálculo mental construída com React + Vite + TypeScript, com autenticação e dados no Supabase.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Frontend: React 19, Vite 8, TypeScript
+- Backend/Data: Supabase (Auth, Postgres, RLS, Edge Functions)
+- Deploy frontend: Vercel
 
-## React Compiler
+## Requisitos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Node.js 20+
+- npm 10+
+- Supabase CLI (somente para rodar migrations/deploy de functions)
 
-## Expanding the ESLint configuration
+## Setup local
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Instale dependências:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+2. Configure variáveis de ambiente:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cp .env.example .env.local
 ```
+
+Preencha no `.env.local`:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+3. Rode em desenvolvimento:
+
+```bash
+npm run dev
+```
+
+## Scripts
+
+- `npm run dev`: servidor local Vite
+- `npm run build`: build de produção
+- `npm run preview`: preview local do build
+- `npm run lint`: lint do projeto
+
+## Supabase
+
+### Migrations
+
+As migrations SQL ficam em `supabase/migrations`.
+
+Para aplicar:
+
+```bash
+supabase db push
+```
+
+### Email templates
+
+- `supabase/email-templates/magic-link.html`
+- `supabase/email-templates/password-reset.html`
+
+### Edge Function de pagamento
+
+Função: `supabase/functions/webhook-payment`
+
+Deploy:
+
+```bash
+supabase functions deploy webhook-payment --no-verify-jwt
+```
+
+Secrets esperados no Supabase:
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `WEBHOOK_SECRET`
+
+## Deploy frontend
+
+Configuração SPA (rewrite para `index.html`) em `vercel.json`.
+
+## Segurança
+
+- Não versione arquivos com chaves/tokens.
+- Não exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend.
+- Guarde segredos apenas em Secret Managers (Supabase/Vercel).

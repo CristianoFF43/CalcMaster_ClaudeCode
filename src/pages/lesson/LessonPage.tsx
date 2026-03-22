@@ -55,23 +55,40 @@ export default function LessonPage() {
   const handleComplete = async ({ accuracy }: { totalXP: number; accuracy: number }) => {
     if (!user) return
 
-    // Busca UUID do módulo — usa select sem filtros de conteúdo (só id+technique)
-    // O usuário já tem acesso (está na lição), então a query deve retornar
-    const { data: dbModule } = await (supabase as any)
+    // Busca UUID do módulo por técnica.
+    // Evita maybeSingle pois alguns bancos podem ter duplicatas de seed por technique.
+    const { data: moduleRows, error: moduleErr } = await (supabase as any)
       .from('modules')
-      .select('id')
+      .select('id, is_published, phase, order_index')
       .eq('technique', module.technique)
-      .maybeSingle() as { data: { id: string } | null }
+      .order('is_published', { ascending: false })
+      .order('phase', { ascending: true })
+      .order('order_index', { ascending: true })
+      .limit(1)
+
+    if (moduleErr) {
+      console.error('[LessonPage] Erro ao buscar módulo no banco:', moduleErr)
+      alert('Não foi possível salvar seu progresso agora. Verifique a conexão e tente novamente.')
+      return
+    }
+
+    const dbModule = (moduleRows as Array<{ id: string }> | null)?.[0] ?? null
 
     if (!dbModule?.id) {
       // Módulo não encontrado no banco — não salva progresso com UUID inválido
       console.error('[LessonPage] UUID do módulo não encontrado para técnica:', module.technique)
-      navigate('/skill-tree')
+      alert('Não foi possível salvar seu progresso agora. Tente novamente em instantes.')
       return
     }
 
     const lessonIdStr = `${module.technique}_lesson_${lessonIndex}`
-    await completeLessonProgress(user.id, lessonIdStr, dbModule.id, accuracy)
+    const result = await completeLessonProgress(user.id, lessonIdStr, dbModule.id, accuracy)
+    if (result.error) {
+      console.error('[LessonPage] Falha ao salvar progresso:', result.error)
+      alert('Seu progresso não foi salvo desta vez. Tente novamente.')
+      return
+    }
+
     navigate('/skill-tree')
   }
 
