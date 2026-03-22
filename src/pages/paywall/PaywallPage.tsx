@@ -74,6 +74,18 @@ export default function PaywallPage() {
       <AppShell>
         <div style={s.root}>
           <div style={{ ...s.content, maxWidth: 560, padding: isMobile ? '28px 16px 24px' : '56px 24px 32px' }}>
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              style={s.topIconWrap}
+            >
+              <img
+                src="/favicon.svg"
+                alt="CalcMaster"
+                style={{ ...s.topIcon, width: isMobile ? 36 : 42, height: isMobile ? 36 : 42 }}
+              />
+            </motion.div>
+
             <div style={{ ...s.alreadyPaid, padding: isMobile ? '28px 16px' : '56px 36px' }}>
               <div style={{ fontSize: isMobile ? 42 : 52, marginBottom: 10 }}>{plan === 'plus' ? '★' : '◈'}</div>
               <h2 style={{ ...s.alreadyTitle, fontSize: isMobile ? 22 : 26 }}>{ACTIVE_PLAN_LABELS[plan]}</h2>
@@ -83,6 +95,14 @@ export default function PaywallPage() {
               <button style={s.primaryBtn} onClick={() => navigate('/skill-tree')}>
                 Ver Mapa de Técnicas →
               </button>
+            </div>
+
+            <div style={s.footerBrand}>
+              <img
+                src="/logo-calcmaster.png"
+                alt="CalcMaster"
+                style={{ ...s.footerLogo, width: isMobile ? 170 : 210 }}
+              />
             </div>
           </div>
         </div>
@@ -94,6 +114,19 @@ export default function PaywallPage() {
     <AppShell>
       <div style={s.root}>
         <div style={{ ...s.content, padding: isMobile ? (isNarrow ? '20px 12px 22px' : '24px 16px 26px') : '48px 24px 34px', gap: isMobile ? 22 : 30 }}>
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            style={s.topIconWrap}
+          >
+            <img
+              src="/favicon.svg"
+              alt="Icone CalcMaster"
+              style={{ ...s.topIcon, width: isMobile ? 40 : 46, height: isMobile ? 40 : 46 }}
+            />
+          </motion.div>
+
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} style={{ ...s.hero, maxWidth: isMobile ? '100%' : 620 }}>
             <div style={s.heroTag}>CALCMASTER - ACESSO PREMIUM</div>
             <h1 style={{ ...s.heroTitle, fontSize: isMobile ? (isNarrow ? 28 : 32) : 42 }}>
@@ -164,6 +197,19 @@ export default function PaywallPage() {
             <strong style={{ color: '#F8F8FF' }}>Garantia incondicional de 7 dias</strong> e pagamento no cartão em até 6x.
           </motion.div>
 
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+            style={s.footerBrand}
+          >
+            <img
+              src="/logo-calcmaster.png"
+              alt="CalcMaster"
+              style={{ ...s.footerLogo, width: isMobile ? (isNarrow ? 165 : 185) : 230 }}
+            />
+          </motion.div>
+
           <button style={s.skipBtn} onClick={() => navigate('/dashboard')}>
             Continuar com plano gratuito
           </button>
@@ -225,6 +271,17 @@ const s: Record<string, CSSProperties> = {
   },
   hero: {
     textAlign: 'center',
+  },
+  topIconWrap: {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: -6,
+  },
+  topIcon: {
+    display: 'block',
+    filter: 'drop-shadow(0 0 14px rgba(124,58,237,0.35))',
   },
   heroTag: {
     fontFamily: '"DM Mono", monospace',
@@ -361,6 +418,23 @@ const s: Record<string, CSSProperties> = {
     fontSize: 14,
     color: '#9CA3AF',
     lineHeight: 1.6,
+  },
+  footerBrand: {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 2,
+    marginBottom: -4,
+    padding: '6px 0 2px',
+  },
+  footerLogo: {
+    height: 'auto',
+    display: 'block',
+    opacity: 0.95,
+    filter: 'drop-shadow(0 0 18px rgba(124,58,237,0.28))',
+    maxWidth: '82vw',
+    objectFit: 'contain',
   },
   skipBtn: {
     background: 'none',
