@@ -43,9 +43,27 @@ export default function AdminPage() {
           <p style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 11, color: '#7C3AED', letterSpacing: 2, textTransform: 'uppercase', margin: '0 0 4px' }}>
             CalcMaster
           </p>
-          <h2 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 18, color: '#F8F8FF', margin: 0, fontWeight: 700 }}>
+          <h2 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 18, color: '#F8F8FF', margin: '0 0 14px', fontWeight: 700 }}>
             Admin
           </h2>
+          <button
+            onClick={() => navigate('/dashboard')}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 7,
+              width: '100%', padding: '8px 10px',
+              background: 'rgba(124,58,237,0.1)',
+              border: '1px solid rgba(124,58,237,0.3)',
+              borderRadius: 8, cursor: 'pointer',
+              color: '#A78BFA',
+              fontFamily: '"Outfit", system-ui, sans-serif',
+              fontSize: 13, fontWeight: 600,
+              transition: 'all 0.15s',
+            }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.2)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.1)')}
+          >
+            ← Dashboard
+          </button>
         </div>
 
         <nav style={{ flex: 1, padding: '16px 12px' }}>
