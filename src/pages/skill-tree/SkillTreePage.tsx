@@ -155,11 +155,13 @@ interface NodeDetailPanelProps {
   module: ModuleDefinition
   status: NodeStatus
   isMobile: boolean
+  isNarrow: boolean
   onClose: () => void
   onStart: () => void
 }
 
-function NodeDetailPanel({ module, status, isMobile, onClose, onStart }: NodeDetailPanelProps) {
+function NodeDetailPanel({ module, status, isMobile, isNarrow, onClose, onStart }: NodeDetailPanelProps) {
+  const mobileBottomOffset = isNarrow ? 96 : 90
   return (
     <motion.div
       style={{
@@ -168,19 +170,26 @@ function NodeDetailPanel({ module, status, isMobile, onClose, onStart }: NodeDet
           ? {
             right: 0,
             left: 0,
-            bottom: 0,
+            bottom: `calc(${mobileBottomOffset}px + env(safe-area-inset-bottom))`,
             top: 'auto',
             transform: 'none',
             width: '100%',
-            borderRadius: '18px 18px 0 0',
+            borderRadius: 18,
             borderLeft: 'none',
             borderRight: 'none',
-            borderBottom: 'none',
-            maxHeight: '70vh',
+            borderBottom: '1px solid rgba(124,58,237,0.3)',
+            maxHeight: `calc(100vh - ${mobileBottomOffset + 22}px - env(safe-area-inset-bottom))`,
             overflowY: 'auto',
-            padding: '20px 16px 22px',
+            padding: '20px 16px 26px',
           }
-          : {}),
+          : {
+            top: 20,
+            bottom: 20,
+            transform: 'none',
+            maxHeight: 'calc(100vh - 40px)',
+            overflowY: 'auto',
+            padding: '24px 22px 24px',
+          }),
       }}
       initial={isMobile ? { y: 28, opacity: 0 } : { x: 40, opacity: 0 }}
       animate={isMobile ? { y: 0, opacity: 1 } : { x: 0, opacity: 1 }}
@@ -378,6 +387,7 @@ export default function SkillTreePage() {
               module={selected}
               status={getModuleStatus(selected.technique) as NodeStatus}
               isMobile={isMobile}
+              isNarrow={isNarrow}
               onClose={() => setSelected(null)}
               onStart={() => navigate(`/lesson/${selected.technique}/0`)}
             />
@@ -491,8 +501,9 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(124,58,237,0.3)',
     borderRadius: 20,
     padding: '24px 22px',
-    zIndex: 100,
+    zIndex: 220,
     boxShadow: '0 0 40px rgba(0,0,0,0.6)',
+    pointerEvents: 'auto',
   },
   closeBtn: {
     position: 'absolute',

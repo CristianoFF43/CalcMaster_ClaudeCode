@@ -1,6 +1,5 @@
 // ============================================================
-// CalcMaster — Redefinir senha
-// Usuário chega aqui via link no e-mail (PKCE recovery flow)
+// CalcMaster - Redefinir senha por link de recovery
 // ============================================================
 
 import { useState, useEffect } from 'react'
@@ -11,68 +10,130 @@ import PasswordInput from '@/components/ui/PasswordInput'
 
 type Step = 'loading' | 'form' | 'success' | 'error'
 
+function getAuthParam(key: string): string | null {
+  const search = new URLSearchParams(window.location.search)
+  const bySearch = search.get(key)
+  if (bySearch) return bySearch
+
+  const hashRaw = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash
+  if (!hashRaw) return null
+
+  const hash = new URLSearchParams(hashRaw)
+  return hash.get(key)
+}
+
+function cleanupAuthUrl() {
+  window.history.replaceState({}, '', window.location.pathname)
+}
+
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
-  const [step, setStep]         = useState<Step>('loading')
+  const [step, setStep] = useState<Step>('loading')
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm]   = useState('')
-  const [error, setError]       = useState<string | null>(null)
-  const [busy, setBusy]         = useState(false)
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  // Supabase envia o recovery token via ?code= (PKCE)
-  // Precisamos fazer o exchange antes de mostrar o formulário
   useEffect(() => {
-    async function init() {
-      const params = new URLSearchParams(window.location.search)
-      const code   = params.get('code')
+    let mounted = true
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    let subscription: { unsubscribe: () => void } | null = null
 
-      if (code) {
-        const { error: err } = await supabase.auth.exchangeCodeForSession(code)
-        if (err) { setStep('error'); return }
-        // Limpa o code da URL sem redirecionar
-        window.history.replaceState({}, '', window.location.pathname)
-        setStep('form')
+    const openForm = () => {
+      if (!mounted) return
+      cleanupAuthUrl()
+      setStep('form')
+    }
+
+    async function init() {
+      const errorDescription = getAuthParam('error_description')
+      const errorCode = getAuthParam('error_code')
+      if (errorCode || errorDescription) {
+        if (!mounted) return
+        setLinkError(errorDescription ?? 'Link invalido ou expirado.')
+        setStep('error')
         return
       }
 
-      // Fallback: sessão recovery já estabelecida (implicit flow)
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session) { setStep('form'); return }
+      const code = getAuthParam('code')
+      if (code) {
+        // Importante: se detectSessionInUrl ja consumiu o code, esse exchange pode falhar.
+        // Nao encerramos com erro antes de checar sessao.
+        await supabase.auth.exchangeCodeForSession(code)
+      }
 
-      setStep('error')
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        openForm()
+        return
+      }
+
+      // Fallback: aguarda o evento de recovery/signed-in.
+      const authSub = supabase.auth.onAuthStateChange((event, s) => {
+        if (!s) return
+        if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+          openForm()
+        }
+      })
+      subscription = authSub.data.subscription
+
+      timeoutId = setTimeout(() => {
+        if (!mounted) return
+        setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
+        setStep('error')
+      }, 10000)
     }
+
     init()
+
+    return () => {
+      mounted = false
+      if (timeoutId) clearTimeout(timeoutId)
+      if (subscription) subscription.unsubscribe()
+    }
   }, [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    if (password.length < 6)     { setError('A senha deve ter ao menos 6 caracteres.'); return }
-    if (password !== confirm)     { setError('As senhas não coincidem.'); return }
+    if (password.length < 6) {
+      setError('A senha deve ter ao menos 6 caracteres.')
+      return
+    }
+    if (password !== confirm) {
+      setError('As senhas nao coincidem.')
+      return
+    }
 
     setBusy(true)
     const { error: err } = await supabase.auth.updateUser({ password })
     setBusy(false)
 
-    if (err) { setError('Erro ao redefinir. Tente solicitar um novo link.'); return }
+    if (err) {
+      setError('Erro ao redefinir. Solicite um novo link e tente novamente.')
+      return
+    }
     setStep('success')
   }
 
-  // ── Loading ──
-  if (step === 'loading') return (
-    <div style={{ ...s.container }}>
-      <div style={s.spinner} />
-      <style>{spinnerCSS}</style>
-      <p style={{ color: '#9CA3AF', fontSize: 15, marginTop: 16 }}>Verificando link...</p>
-    </div>
-  )
+  if (step === 'loading') {
+    return (
+      <div style={{ ...s.container }}>
+        <div style={s.spinner} />
+        <style>{spinnerCSS}</style>
+        <p style={{ color: '#9CA3AF', fontSize: 15, marginTop: 16 }}>Validando link...</p>
+      </div>
+    )
+  }
 
   return (
     <div style={s.container}>
       <style>{spinnerCSS + focusCSS}</style>
 
       <div style={s.card}>
-        {/* Logo */}
         <div style={s.logoArea}>
           <svg width="60" height="60" viewBox="0 0 96 96" fill="none"
             style={{ filter: 'drop-shadow(0 4px 20px rgba(124,58,237,0.45))' }}>
@@ -80,7 +141,7 @@ export default function ResetPasswordPage() {
             <circle cx="48" cy="48" r="46" fill="url(#lg2)" fillOpacity="0.12" />
             <circle cx="48" cy="48" r="46" stroke="url(#lg2)" strokeWidth="1.5" />
             <text x="48" y="63" textAnchor="middle"
-              fontFamily="'Georgia',serif" fontSize="52" fontWeight="700" fill="url(#lg2)">Σ</text>
+              fontFamily="'Georgia',serif" fontSize="52" fontWeight="700" fill="url(#lg2)">S</text>
             <defs>
               <linearGradient id="lg2" x1="20" y1="20" x2="76" y2="76" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stopColor="#A78BFA" />
@@ -91,14 +152,12 @@ export default function ResetPasswordPage() {
           <span style={s.brand}>Calc<span style={s.brandAccent}>Master</span></span>
         </div>
 
-        {/* ── Link inválido ── */}
         {step === 'error' && (
           <div style={s.centeredMsg}>
-            <div style={s.bigIcon}>⚠️</div>
-            <h2 style={s.heading}>Link inválido</h2>
+            <div style={s.bigIcon}>!</div>
+            <h2 style={s.heading}>Link invalido</h2>
             <p style={s.sub}>
-              Este link de redefinição é inválido ou já expirou.<br />
-              Solicite um novo link de redefinição.
+              {linkError ?? 'Este link e invalido ou ja expirou.'}
             </p>
             <button style={s.btn} onClick={() => navigate('/forgot-password')}>
               Solicitar novo link
@@ -106,7 +165,6 @@ export default function ResetPasswordPage() {
           </div>
         )}
 
-        {/* ── Formulário ── */}
         {step === 'form' && (
           <>
             <h1 style={s.heading}>Nova senha</h1>
@@ -114,7 +172,7 @@ export default function ResetPasswordPage() {
 
             <form onSubmit={handleSubmit} style={s.form}>
               <PasswordInput
-                placeholder="Nova senha (mín. 6 caracteres)"
+                placeholder="Nova senha (min. 6 caracteres)"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 inputStyle={s.input}
@@ -130,10 +188,9 @@ export default function ResetPasswordPage() {
                 disabled={busy}
               />
 
-              {/* Indicador de força */}
               {password.length > 0 && (
                 <div style={s.strengthBar}>
-                  {[1,2,3,4].map(i => {
+                  {[1, 2, 3, 4].map(i => {
                     const strength = getStrength(password)
                     return (
                       <div key={i} style={{
@@ -153,7 +210,11 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={busy || !password || !confirm}
-                style={{ ...s.btn, opacity: busy || !password || !confirm ? 0.6 : 1, cursor: busy || !password || !confirm ? 'not-allowed' : 'pointer' }}
+                style={{
+                  ...s.btn,
+                  opacity: busy || !password || !confirm ? 0.6 : 1,
+                  cursor: busy || !password || !confirm ? 'not-allowed' : 'pointer',
+                }}
               >
                 {busy ? 'Salvando...' : 'Salvar nova senha'}
               </button>
@@ -161,14 +222,14 @@ export default function ResetPasswordPage() {
           </>
         )}
 
-        {/* ── Sucesso ── */}
         {step === 'success' && (
           <div style={s.centeredMsg}>
-            <div style={s.bigIcon}>✅</div>
+            <div style={s.bigIcon}>OK</div>
             <h2 style={s.heading}>Senha redefinida!</h2>
             <p style={s.sub}>
-              Sua senha foi atualizada com sucesso.<br />
-              Agora você pode entrar com a nova senha.
+              Sua senha foi atualizada com sucesso.
+              <br />
+              Agora voce pode entrar com a nova senha.
             </p>
             <button style={s.btn} onClick={() => navigate('/login')}>
               Ir para o login
@@ -186,85 +247,133 @@ export default function ResetPasswordPage() {
   )
 }
 
-// ── Força da senha ────────────────────────────────────────────
-
 function getStrength(pw: string): 1 | 2 | 3 | 4 {
   let score = 0
-  if (pw.length >= 8)              score++
-  if (/[A-Z]/.test(pw))            score++
-  if (/[0-9]/.test(pw))            score++
-  if (/[^A-Za-z0-9]/.test(pw))    score++
+  if (pw.length >= 8) score++
+  if (/[A-Z]/.test(pw)) score++
+  if (/[0-9]/.test(pw)) score++
+  if (/[^A-Za-z0-9]/.test(pw)) score++
   return (Math.max(1, score) as 1 | 2 | 3 | 4)
 }
 
 const STRENGTH_COLOR: Record<number, string> = {
-  1: '#EF4444', 2: '#F59E0B', 3: '#10B981', 4: '#7C3AED',
-}
-const STRENGTH_LABEL: Record<number, string> = {
-  1: 'Fraca', 2: 'Razoável', 3: 'Boa', 4: 'Forte',
+  1: '#EF4444',
+  2: '#F59E0B',
+  3: '#10B981',
+  4: '#7C3AED',
 }
 
-// ── Estilos ───────────────────────────────────────────────────
+const STRENGTH_LABEL: Record<number, string> = {
+  1: 'Fraca',
+  2: 'Razoavel',
+  3: 'Boa',
+  4: 'Forte',
+}
 
 const s: Record<string, CSSProperties> = {
   container: {
-    minHeight: '100vh', background: '#0A0A0F',
-    display: 'flex', flexDirection: 'column',
-    alignItems: 'center', justifyContent: 'center',
-    padding: 24, position: 'relative',
+    minHeight: '100vh',
+    background: '#0A0A0F',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    position: 'relative',
   },
   card: {
-    background: '#12121A', border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: 20, padding: '36px 32px', width: '100%', maxWidth: 420,
+    background: '#12121A',
+    border: '1px solid rgba(255,255,255,0.08)',
+    borderRadius: 20,
+    padding: '36px 32px',
+    width: '100%',
+    maxWidth: 420,
   },
   logoArea: {
-    display: 'flex', flexDirection: 'column',
-    alignItems: 'center', marginBottom: 28,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginBottom: 28,
   },
   brand: {
-    fontSize: 22, fontWeight: 700, color: '#F8F8FF',
+    fontSize: 22,
+    fontWeight: 700,
+    color: '#F8F8FF',
     fontFamily: '"Space Grotesk", system-ui, sans-serif',
-    letterSpacing: '-0.5px', marginTop: 8,
+    letterSpacing: '-0.5px',
+    marginTop: 8,
   },
   brandAccent: { color: '#7C3AED' },
   heading: {
-    color: '#F8F8FF', fontSize: 22, fontWeight: 600,
-    margin: '0 0 6px', fontFamily: '"Space Grotesk", system-ui, sans-serif',
+    color: '#F8F8FF',
+    fontSize: 22,
+    fontWeight: 600,
+    margin: '0 0 6px',
+    fontFamily: '"Space Grotesk", system-ui, sans-serif',
   },
   sub: { color: '#9CA3AF', fontSize: 13, lineHeight: 1.6, margin: '0 0 20px' },
   form: { display: 'flex', flexDirection: 'column', gap: 10 },
   input: {
-    background: '#1A1A26', border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: 10, padding: '11px 14px', color: '#F8F8FF',
-    fontSize: 15, fontFamily: 'inherit', outline: 'none',
-    width: '100%', boxSizing: 'border-box',
+    background: '#1A1A26',
+    border: '1px solid rgba(255,255,255,0.12)',
+    borderRadius: 10,
+    padding: '11px 14px',
+    color: '#F8F8FF',
+    fontSize: 15,
+    fontFamily: 'inherit',
+    outline: 'none',
+    width: '100%',
+    boxSizing: 'border-box',
   },
   strengthBar: {
-    display: 'flex', alignItems: 'center', gap: 4, marginTop: 2,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   strengthSegment: {
-    flex: 1, height: 3, borderRadius: 2, transition: 'background 0.3s',
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+    transition: 'background 0.3s',
   },
   strengthLabel: {
-    fontSize: 11, fontWeight: 600, marginLeft: 4, minWidth: 48,
+    fontSize: 11,
+    fontWeight: 600,
+    marginLeft: 4,
+    minWidth: 56,
   },
   error: { color: '#EF4444', fontSize: 13, margin: 0 },
   btn: {
     background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
-    color: '#F8F8FF', border: 'none', borderRadius: 10,
-    padding: '12px 20px', fontSize: 15, fontWeight: 600,
-    fontFamily: 'inherit', marginTop: 4, width: '100%',
-    cursor: 'pointer', transition: 'all 0.2s',
+    color: '#F8F8FF',
+    border: 'none',
+    borderRadius: 10,
+    padding: '12px 20px',
+    fontSize: 15,
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    marginTop: 4,
+    width: '100%',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
   },
   centeredMsg: { textAlign: 'center', padding: '8px 0' },
-  bigIcon: { fontSize: 44, marginBottom: 12 },
+  bigIcon: { fontSize: 36, marginBottom: 12, fontWeight: 700, color: '#A78BFA' },
   backBtn: {
-    background: 'none', border: 'none', color: '#6B7280',
-    cursor: 'pointer', fontSize: 13, marginTop: 20,
-    fontFamily: 'inherit', transition: 'color 0.2s',
+    background: 'none',
+    border: 'none',
+    color: '#6B7280',
+    cursor: 'pointer',
+    fontSize: 13,
+    marginTop: 20,
+    fontFamily: 'inherit',
+    transition: 'color 0.2s',
   },
   spinner: {
-    width: 40, height: 40, borderRadius: '50%',
+    width: 40,
+    height: 40,
+    borderRadius: '50%',
     border: '3px solid rgba(124,58,237,0.2)',
     borderTopColor: '#7C3AED',
     animation: 'spin 0.8s linear infinite',
@@ -272,4 +381,5 @@ const s: Record<string, CSSProperties> = {
 }
 
 const spinnerCSS = `@keyframes spin { to { transform: rotate(360deg); } }`
-const focusCSS   = `input:focus { border-color: rgba(124,58,237,0.6) !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }`
+const focusCSS = `input:focus { border-color: rgba(124,58,237,0.6) !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }`
+

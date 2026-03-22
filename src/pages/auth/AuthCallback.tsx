@@ -1,11 +1,29 @@
 // ============================================================
-// CalcMaster — Callback de autenticação Magic Link
-// Supabase redireciona para /auth/callback após o clique no link
+// CalcMaster - Callback de autenticacao por e-mail
+// Suporta Magic Link, confirmacao de cadastro e recovery
 // ============================================================
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+
+function getAuthParam(key: string): string | null {
+  const search = new URLSearchParams(window.location.search)
+  const bySearch = search.get(key)
+  if (bySearch) return bySearch
+
+  const hashRaw = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash
+  if (!hashRaw) return null
+
+  const hash = new URLSearchParams(hashRaw)
+  return hash.get(key)
+}
+
+function cleanupAuthUrl() {
+  window.history.replaceState({}, '', window.location.pathname)
+}
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -13,76 +31,105 @@ export default function AuthCallback() {
 
   useEffect(() => {
     let done = false
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    let subscription: { unsubscribe: () => void } | null = null
 
-    async function exchange() {
-      // PKCE flow: Supabase redireciona com ?code=... na URL
-      const params = new URLSearchParams(window.location.search)
-      const code = params.get('code')
+    async function resolveAuthRedirect() {
+      const type = getAuthParam('type')
+      const code = getAuthParam('code')
+      const errorDescription = getAuthParam('error_description')
+      const errorCode = getAuthParam('error_code')
 
+      if ((errorCode || errorDescription) && !done) {
+        done = true
+        setError(errorDescription ?? 'Falha no link de autenticacao. Solicite um novo.')
+        return
+      }
+
+      const goAfterAuth = () => {
+        cleanupAuthUrl()
+        if (type === 'recovery') {
+          navigate('/auth/reset-password', { replace: true })
+        } else {
+          navigate('/dashboard', { replace: true })
+        }
+      }
+
+      // 1) Tenta exchange PKCE, se houver code na URL.
+      // Observacao: com detectSessionInUrl=true, o cliente pode ja ter consumido o code.
+      // Nao falhamos cedo; ainda checamos sessao.
       if (code) {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code)
         if (!error && data.session && !done) {
           done = true
-          navigate('/dashboard', { replace: true })
-          return
-        }
-        if (error && !done) {
-          done = true
-          setError('Link inválido ou expirado. Solicite um novo.')
+          goAfterAuth()
           return
         }
       }
 
-      // Fallback: implicit flow (hash fragment) ou sessão já existente
+      // 2) Fallback: sessao ja criada (hash flow ou code consumido automaticamente)
       const { data: { session } } = await supabase.auth.getSession()
       if (session && !done) {
         done = true
-        navigate('/dashboard', { replace: true })
+        goAfterAuth()
         return
       }
 
-      // Ouve SIGNED_IN como último recurso
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        (_event, s) => {
-          if (s && !done) {
-            done = true
-            subscription.unsubscribe()
-            navigate('/dashboard', { replace: true })
-          }
-        }
-      )
+      // 3) Ultimo recurso: aguarda evento de auth.
+      const authSub = supabase.auth.onAuthStateChange((event, s) => {
+        if (!s || done) return
+        done = true
+        if (subscription) subscription.unsubscribe()
 
-      // Timeout de segurança
-      const timeout = setTimeout(() => {
+        if (event === 'PASSWORD_RECOVERY') {
+          cleanupAuthUrl()
+          navigate('/auth/reset-password', { replace: true })
+        } else {
+          goAfterAuth()
+        }
+      })
+      subscription = authSub.data.subscription
+
+      timeoutId = setTimeout(() => {
         if (!done) {
           done = true
-          setError('Tempo esgotado. O link pode ter expirado. Solicite um novo.')
+          setError('Nao foi possivel validar o link. Solicite um novo.')
         }
       }, 10000)
-
-      return () => {
-        subscription.unsubscribe()
-        clearTimeout(timeout)
-      }
     }
 
-    exchange()
+    resolveAuthRedirect()
+    return () => {
+      done = true
+      if (timeoutId) clearTimeout(timeoutId)
+      if (subscription) subscription.unsubscribe()
+    }
   }, [navigate])
 
   if (error) {
     return (
       <div style={{
-        minHeight: '100vh', background: '#0A0A0F', display: 'flex',
-        alignItems: 'center', justifyContent: 'center', flexDirection: 'column',
-        gap: 16, padding: 32,
+        minHeight: '100vh',
+        background: '#0A0A0F',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        gap: 16,
+        padding: 32,
       }}>
         <p style={{ color: '#EF4444', fontSize: 16, textAlign: 'center' }}>{error}</p>
         <button
           onClick={() => navigate('/login')}
           style={{
             background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
-            color: '#F8F8FF', border: 'none', borderRadius: 10,
-            padding: '10px 24px', cursor: 'pointer', fontSize: 15, fontWeight: 600,
+            color: '#F8F8FF',
+            border: 'none',
+            borderRadius: 10,
+            padding: '10px 24px',
+            cursor: 'pointer',
+            fontSize: 15,
+            fontWeight: 600,
           }}
         >
           Voltar ao login
@@ -93,12 +140,18 @@ export default function AuthCallback() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#0A0A0F', display: 'flex',
-      alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16,
+      minHeight: '100vh',
+      background: '#0A0A0F',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'column',
+      gap: 16,
     }}>
-      {/* Spinner minimalista */}
       <div style={{
-        width: 40, height: 40, borderRadius: '50%',
+        width: 40,
+        height: 40,
+        borderRadius: '50%',
         border: '3px solid rgba(124,58,237,0.2)',
         borderTopColor: '#7C3AED',
         animation: 'spin 0.8s linear infinite',
@@ -108,3 +161,4 @@ export default function AuthCallback() {
     </div>
   )
 }
+
