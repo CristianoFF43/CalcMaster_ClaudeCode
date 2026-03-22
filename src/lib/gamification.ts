@@ -245,28 +245,43 @@ export async function checkMastery(
 
 // ─── Progresso de Lição ─────────────────────────────────────
 
+// Valida se string é UUID v4
+function isUUID(str: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str)
+}
+
 export async function completeLessonProgress(
   userId: string,
   _lessonId: string,
   moduleId: string,
   accuracy: number,
   timeSeconds?: number
-): Promise<{ xpGained: number; newAchievements: string[] }> {
-  // Busca registro existente por (user_id, module_id) — sem lesson_id sintético
-  const { data: existing } = await supabase
+): Promise<{ xpGained: number; newAchievements: string[]; error?: string }> {
+
+  // Rejeita moduleId inválido (string de técnica em vez de UUID)
+  if (!isUUID(moduleId)) {
+    console.error('[completeLessonProgress] moduleId inválido (não é UUID):', moduleId)
+    return { xpGained: 0, newAchievements: [], error: 'module_not_found' }
+  }
+
+  const newStatus    = accuracy >= 80 ? 'completed' : 'in_progress'
+  const now          = new Date().toISOString()
+
+  // Busca registro existente
+  const { data: existing, error: selErr } = await (supabase as any)
     .from('user_progress')
     .select('id, sessions_count, accuracy')
     .eq('user_id', userId)
     .eq('module_id', moduleId)
     .maybeSingle()
 
-  const newStatus    = accuracy >= 80 ? 'completed' : 'in_progress'
+  if (selErr) console.error('[completeLessonProgress] select error:', selErr)
+
   const bestAccuracy = Math.max((existing?.accuracy as number) ?? 0, accuracy)
   const sessions     = ((existing?.sessions_count as number) ?? 0) + 1
-  const now          = new Date().toISOString()
 
   if (existing) {
-    await supabase.from('user_progress').update({
+    const { error: updErr } = await (supabase as any).from('user_progress').update({
       status:          newStatus,
       accuracy:        bestAccuracy,
       sessions_count:  sessions,
@@ -274,8 +289,9 @@ export async function completeLessonProgress(
       last_session_at: now,
       ...(newStatus === 'completed' ? { completed_at: now } : {}),
     }).eq('id', (existing as { id: string }).id)
+    if (updErr) console.error('[completeLessonProgress] update error:', updErr)
   } else {
-    await (supabase as any).from('user_progress').insert({
+    const { error: insErr } = await (supabase as any).from('user_progress').insert({
       user_id:         userId,
       module_id:       moduleId,
       status:          newStatus,
@@ -285,6 +301,7 @@ export async function completeLessonProgress(
       last_session_at: now,
       ...(newStatus === 'completed' ? { completed_at: now } : {}),
     })
+    if (insErr) console.error('[completeLessonProgress] insert error:', insErr)
   }
 
   // XP base da lição
@@ -303,8 +320,5 @@ export async function completeLessonProgress(
     window.dispatchEvent(new Event('calcmaster:refresh'))
   }
 
-  return {
-    xpGained: xpEvent.amount,
-    newAchievements,
-  }
+  return { xpGained: xpEvent.amount, newAchievements }
 }

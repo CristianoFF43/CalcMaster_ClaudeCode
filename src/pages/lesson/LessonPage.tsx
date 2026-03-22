@@ -54,18 +54,24 @@ export default function LessonPage() {
 
   const handleComplete = async ({ accuracy }: { totalXP: number; accuracy: number }) => {
     if (!user) return
-    // Fetch actual module UUID from DB by technique + orderIndex
+
+    // Busca UUID do módulo — usa select sem filtros de conteúdo (só id+technique)
+    // O usuário já tem acesso (está na lição), então a query deve retornar
     const { data: dbModule } = await (supabase as any)
       .from('modules')
       .select('id')
       .eq('technique', module.technique)
-      .eq('order_index', module.orderIndex)
-      .single() as { data: { id: string } | null }
+      .maybeSingle() as { data: { id: string } | null }
 
-    const moduleUUID  = dbModule?.id ?? module.technique
+    if (!dbModule?.id) {
+      // Módulo não encontrado no banco — não salva progresso com UUID inválido
+      console.error('[LessonPage] UUID do módulo não encontrado para técnica:', module.technique)
+      navigate('/skill-tree')
+      return
+    }
+
     const lessonIdStr = `${module.technique}_lesson_${lessonIndex}`
-
-    await completeLessonProgress(user.id, lessonIdStr, moduleUUID, accuracy)
+    await completeLessonProgress(user.id, lessonIdStr, dbModule.id, accuracy)
     navigate('/skill-tree')
   }
 
