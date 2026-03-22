@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 type PlanTier = 'started' | 'pro' | 'plus'
 
@@ -57,6 +58,7 @@ function fmtDate(iso: string | null) {
 }
 
 export default function AcessosTab() {
+  const isMobile = useIsMobile()
   const [rows, setRows]         = useState<AccessRow[]>([])
   const [loading, setLoading]   = useState(true)
   const [search, setSearch]     = useState('')
@@ -170,7 +172,7 @@ export default function AcessosTab() {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
         {[
           { label: 'Total', value: counts.all, color: '#F8F8FF' },
           { label: 'Pagantes', value: counts.paid, color: '#10B981' },
@@ -179,7 +181,7 @@ export default function AcessosTab() {
         ].map(c => (
           <div key={c.label} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: '14px 18px' }}>
             <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 22, fontWeight: 500, color: c.color, lineHeight: 1 }}>{c.value}</div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>{c.label}</div>
+            <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 3 }}>{c.label}</div>
           </div>
         ))}
       </div>
@@ -200,7 +202,7 @@ export default function AcessosTab() {
           ))}
         </div>
         <input type="text" placeholder="Buscar por e-mail ou nome..." value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, padding: '7px 13px', width: 240, outline: 'none' }} />
+          style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 240, outline: 'none' }} />
       </div>
 
       {/* Modal de concessão */}
@@ -240,11 +242,11 @@ export default function AcessosTab() {
           <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
         </div>
       ) : (
-        <div style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
+        <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
           {/* Header tabela */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', padding: '8px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', minWidth: 860, padding: '9px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             {['Email / Nome', 'Plano', 'Fonte acesso', 'Status', 'Cadastro', 'Ações admin'].map(h => (
-              <span key={h} style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
+              <span key={h} style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
             ))}
           </div>
 
@@ -257,7 +259,7 @@ export default function AcessosTab() {
             const hasAccess = r.plan !== 'started'
 
             return (
-              <div key={r.userId} style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', padding: '11px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+              <div key={r.userId} style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', minWidth: 860, padding: '12px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                 {/* Email/nome */}
                 <div>
                   <div style={{ fontSize: 12, fontFamily: '"DM Mono", monospace', color: '#9CA3AF' }}>{r.email}</div>
@@ -265,12 +267,12 @@ export default function AcessosTab() {
                 </div>
 
                 {/* Plano */}
-                <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, width: 'fit-content' }}>
+                <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 12, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, width: 'fit-content' }}>
                   {pc.label}
                 </span>
 
                 {/* Fonte */}
-                <span style={{ fontSize: 11, color: '#D1D5DB', fontFamily: '"DM Mono", monospace' }}>
+                <span style={{ fontSize: 12, color: '#D1D5DB', fontFamily: '"DM Mono", monospace' }}>
                   {ent
                     ? (PROVIDER_LABELS[ent.provider] ?? ent.provider)
                     : r.plan !== 'started' ? 'Manual' : 'Gratuito'}
@@ -282,7 +284,7 @@ export default function AcessosTab() {
                   const label    = ent ? (ent.status === 'active' ? 'Ativo' : ent.status) : r.plan !== 'started' ? 'Ativo' : 'Gratuito'
                   return (
                     <span style={{
-                      display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 10, fontWeight: 600,
+                      display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600,
                       width: 'fit-content',
                       background: isActive ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)',
                       color:      isActive ? '#10B981' : '#9CA3AF',
@@ -294,21 +296,21 @@ export default function AcessosTab() {
                 })()}
 
                 {/* Data */}
-                <span style={{ fontSize: 11, fontFamily: '"DM Mono", monospace', color: '#6B7280' }}>{fmtDate(r.since)}</span>
+                <span style={{ fontSize: 12, fontFamily: '"DM Mono", monospace', color: '#6B7280' }}>{fmtDate(r.since)}</span>
 
                 {/* Ações */}
                 <div style={{ display: 'flex', gap: 5 }}>
                   <button
                     onClick={() => setGrantTarget(r)}
                     disabled={isBusy}
-                    style={{ padding: '4px 10px', background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 7, color: '#A78BFA', fontSize: 10, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}>
+                    style={{ padding: '4px 10px', background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 7, color: '#A78BFA', fontSize: 11, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}>
                     Conceder acesso
                   </button>
                   {hasAccess && (
                     <button
                       onClick={() => revokeAccess(r)}
                       disabled={isBusy}
-                      style={{ padding: '4px 10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 7, color: '#EF4444', fontSize: 10, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: isBusy ? 0.5 : 1 }}>
+                      style={{ padding: '4px 10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 7, color: '#EF4444', fontSize: 11, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: isBusy ? 0.5 : 1 }}>
                       {isBusy ? '...' : 'Revogar'}
                     </button>
                   )}

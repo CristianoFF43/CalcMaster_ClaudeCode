@@ -8,6 +8,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { useStreak } from '@/hooks/useStreak'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { generateSession } from '@/lib/exercise-generator'
 import { validateFullAnswer } from '@/lib/validators'
 import { CURRICULUM } from '@/constants/curriculum'
@@ -20,10 +21,15 @@ export default function ChallengePage() {
   const { moduleId } = useParams<{ moduleId: string }>()
   const { user } = useAuth()
   const streak = useStreak(user?.id)
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const navigate = useNavigate()
 
-  const moduleIndex = parseInt(moduleId ?? '0', 10)
-  const module = CURRICULUM[moduleIndex]
+  const module = CURRICULUM.find(m => m.technique === moduleId)
+    ?? (() => {
+      const idx = Number(moduleId)
+      return Number.isInteger(idx) ? CURRICULUM[idx] : undefined
+    })()
 
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready')
   const [timeLeft, setTimeLeft] = useState(CHALLENGE_SECONDS)
@@ -131,15 +137,15 @@ export default function ChallengePage() {
   return (
     <AppShell>
       <div style={styles.root}>
-        <div style={styles.header}>
+        <div style={{ ...styles.header, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 16px') : '20px 32px', gap: isNarrow ? 10 : 16 }}>
           <button onClick={() => navigate(-1)} style={styles.backBtn}>← Voltar</button>
-          <div style={styles.headerTitle}>
+          <div style={{ ...styles.headerTitle, fontSize: isMobile ? (isNarrow ? 15 : 16) : 17 }}>
             <span style={styles.lightning}>⚡</span>
-            <span>Speed Challenge — {module.title}</span>
+            <span>{isNarrow ? 'Challenge — ' : 'Speed Challenge — '}{module.title}</span>
           </div>
         </div>
 
-        <div style={styles.content}>
+        <div style={{ ...styles.content, padding: isMobile ? (isNarrow ? '20px 12px' : '24px 14px') : '32px 16px' }}>
           <AnimatePresence mode="wait">
 
             {/* Ready */}
@@ -149,7 +155,7 @@ export default function ChallengePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                style={styles.readyCard}
+                style={{ ...styles.readyCard, padding: isMobile ? '28px 20px' : '40px 36px' }}
               >
                 <div style={styles.readyIcon}>⚡</div>
                 <h2 style={styles.readyTitle}>Speed Challenge</h2>
@@ -157,7 +163,7 @@ export default function ChallengePage() {
                   {CHALLENGE_SECONDS} segundos. Responda o máximo de questões corretas que conseguir.
                   Só a resposta final — sem passos.
                 </p>
-                <div style={styles.readyStats}>
+                <div style={{ ...styles.readyStats, gap: isMobile ? 14 : 24, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
                   <div style={styles.readyStat}>
                     <span style={styles.readyStatValue}>{CHALLENGE_SECONDS}s</span>
                     <span style={styles.readyStatLabel}>duração</span>
@@ -205,7 +211,7 @@ export default function ChallengePage() {
                 </div>
 
                 {/* Live score */}
-                <div style={styles.liveScore}>
+                <div style={{ ...styles.liveScore, flexWrap: isNarrow ? 'wrap' : 'nowrap', justifyContent: 'center', rowGap: 6 }}>
                   <span style={styles.correctCount}>{correct} ✓</span>
                   <span style={styles.wrongCount}>{wrong} ✗</span>
                   <span style={styles.xpCount}>{totalXP} XP</span>
@@ -219,6 +225,8 @@ export default function ChallengePage() {
                   transition={{ duration: 0.15 }}
                   style={{
                     ...styles.problemCard,
+                    padding: isMobile ? '24px 16px' : '32px 36px',
+                    gap: isMobile ? 8 : 12,
                     borderColor: flashColor === 'green'
                       ? 'rgba(16,185,129,0.5)'
                       : flashColor === 'red'
@@ -231,23 +239,23 @@ export default function ChallengePage() {
                         : 'none',
                   }}
                 >
-                  <span style={styles.probA}>{exercise.operandA}</span>
-                  <span style={styles.probTimes}>×</span>
-                  <span style={styles.probB}>{exercise.operandB}</span>
-                  <span style={styles.probEq}>=</span>
+                  <span style={{ ...styles.probA, fontSize: isMobile ? 42 : 52 }}>{exercise.operandA}</span>
+                  <span style={{ ...styles.probTimes, fontSize: isMobile ? 30 : 36 }}>×</span>
+                  <span style={{ ...styles.probB, fontSize: isMobile ? 42 : 52 }}>{exercise.operandB}</span>
+                  <span style={{ ...styles.probEq, fontSize: isMobile ? 30 : 36 }}>=</span>
                   <input
                     ref={inputRef}
                     type="number"
                     value={inputValue}
                     onChange={e => setInputValue(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    style={styles.speedInput}
+                    style={{ ...styles.speedInput, width: isMobile ? 96 : 120, fontSize: isMobile ? 40 : 48 }}
                     autoComplete="off"
                     placeholder="?"
                   />
                 </motion.div>
 
-                <button style={styles.answerBtn} onClick={handleAnswer}>
+                <button style={{ ...styles.answerBtn, width: isMobile ? '100%' : 'auto', maxWidth: 320 }} onClick={handleAnswer}>
                   ✓ Confirmar
                 </button>
               </motion.div>
@@ -259,14 +267,14 @@ export default function ChallengePage() {
                 key="done"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                style={styles.doneCard}
+                style={{ ...styles.doneCard, padding: isMobile ? '30px 20px' : '40px 36px' }}
               >
                 <div style={styles.doneTitle}>Tempo esgotado!</div>
                 <div style={styles.doneStat}>
                   <span style={styles.doneStatBig}>{correct}</span>
                   <span style={styles.doneStatLabel}>respostas corretas</span>
                 </div>
-                <div style={styles.doneGrid}>
+                <div style={{ ...styles.doneGrid, flexWrap: isMobile ? 'wrap' : 'nowrap', rowGap: 10 }}>
                   <div style={styles.doneGridItem}>
                     <span style={styles.doneGridVal}>{accuracy}%</span>
                     <span style={styles.doneGridKey}>precisão</span>
@@ -280,7 +288,7 @@ export default function ChallengePage() {
                     <span style={styles.doneGridKey}>XP ganho</span>
                   </div>
                 </div>
-                <div style={styles.doneActions}>
+                <div style={{ ...styles.doneActions, flexDirection: isNarrow ? 'column' : 'row', width: isNarrow ? '100%' : 'auto' }}>
                   <motion.button
                     style={styles.startBtn}
                     onClick={startChallenge}
@@ -319,8 +327,8 @@ const styles: Record<string, React.CSSProperties> = {
     background: '#0D0D16',
   },
   backBtn: {
-    background: 'none', border: 'none', color: '#6B7280',
-    fontSize: 14, cursor: 'pointer', fontFamily: 'inherit',
+    background: 'none', border: 'none', color: '#9CA3AF',
+    fontSize: 15, cursor: 'pointer', fontFamily: 'inherit',
   },
   headerTitle: {
     fontFamily: '"Syne", system-ui, sans-serif',
@@ -344,7 +352,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 28, fontWeight: 700, color: '#F8F8FF', margin: 0,
   },
   readyDesc: {
-    fontSize: 14, color: '#9CA3AF', textAlign: 'center', lineHeight: 1.6, margin: 0,
+    fontSize: 15, color: '#D1D5DB', textAlign: 'center', lineHeight: 1.65, margin: 0,
   },
   readyStats: {
     display: 'flex', gap: 24, width: '100%', justifyContent: 'center',
@@ -356,7 +364,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: '"DM Mono", monospace', fontSize: 24, fontWeight: 500, color: '#F8F8FF',
   },
   readyStatLabel: {
-    fontSize: 11, color: '#6B7280',
+    fontSize: 13, color: '#9CA3AF',
   },
   startBtn: {
     background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
@@ -397,7 +405,7 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#EF4444', fontWeight: 500,
   },
   xpCount: {
-    fontFamily: '"DM Mono", monospace', fontSize: 14, color: '#7C3AED',
+    fontFamily: '"DM Mono", monospace', fontSize: 15, color: '#A78BFA',
   },
   problemCard: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.1)',
@@ -461,7 +469,7 @@ const styles: Record<string, React.CSSProperties> = {
   doneGridVal: {
     fontFamily: '"DM Mono", monospace', fontSize: 22, fontWeight: 500, color: '#F8F8FF',
   },
-  doneGridKey: { fontSize: 11, color: '#6B7280' },
+  doneGridKey: { fontSize: 13, color: '#9CA3AF' },
   doneActions: { display: 'flex', gap: 10 },
   backToMapBtn: {
     background: 'rgba(255,255,255,0.05)', color: '#9CA3AF',

@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface AuditRow {
   id: string
@@ -34,6 +35,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function AuditTab() {
+  const isMobile = useIsMobile()
   const [logs, setLogs]       = useState<AuditRow[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [offset, setOffset]   = useState<number>(0)
@@ -101,14 +103,14 @@ export default function AuditTab() {
         </div>
       ) : (
         <>
-          <div style={{
+          <div className="table-scroll" style={{
             background: '#12121A',
             border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: 16,
             overflow: 'hidden',
             marginBottom: 20,
           }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', minWidth: isMobile ? 860 : '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                   {['Data/Hora', 'Ação', 'Entidade', 'Actor ID', 'Meta'].map(h => (
@@ -116,8 +118,8 @@ export default function AuditTab() {
                       padding: '12px 16px',
                       textAlign: 'left',
                       fontFamily: '"Outfit", system-ui, sans-serif',
-                      fontSize: 11,
-                      color: '#6B7280',
+                      fontSize: 12,
+                      color: '#9CA3AF',
                       textTransform: 'uppercase',
                       letterSpacing: 1,
                       fontWeight: 600,
@@ -133,7 +135,7 @@ export default function AuditTab() {
                       borderBottom: i < logs.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
                       verticalAlign: 'top',
                     }}>
-                      <td style={{ padding: '12px 16px', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 16px', fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>
                         {formatDateTime(log.created_at)}
                       </td>
                       <td style={{ padding: '12px 16px' }}>
@@ -141,7 +143,7 @@ export default function AuditTab() {
                           display: 'inline-block',
                           padding: '2px 10px',
                           borderRadius: 6,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontFamily: '"DM Mono", monospace',
                           fontWeight: 600,
                           background: actionColor.bg,
@@ -156,12 +158,12 @@ export default function AuditTab() {
                       <td style={{ padding: '12px 16px', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, color: '#F8F8FF' }}>
                         {log.entity}
                         {log.entity_id && (
-                          <span style={{ display: 'block', fontFamily: '"DM Mono", monospace', fontSize: 10, color: '#6B7280', marginTop: 2 }}>
+                          <span style={{ display: 'block', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280', marginTop: 2 }}>
                             {shortUUID(log.entity_id)}
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '12px 16px', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#9CA3AF' }}>
+                      <td style={{ padding: '12px 16px', fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF' }}>
                         {shortUUID(log.actor_id)}
                       </td>
                       <td style={{ padding: '12px 16px', maxWidth: 240 }}>
@@ -175,7 +177,7 @@ export default function AuditTab() {
                                 borderRadius: 6,
                                 color: '#9CA3AF',
                                 fontFamily: '"DM Mono", monospace',
-                                fontSize: 10,
+                                fontSize: 11,
                                 padding: '2px 8px',
                                 cursor: 'pointer',
                               }}
@@ -190,7 +192,7 @@ export default function AuditTab() {
                                 borderRadius: 6,
                                 padding: '8px 10px',
                                 fontFamily: '"DM Mono", monospace',
-                                fontSize: 10,
+                                fontSize: 11,
                                 color: '#9CA3AF',
                                 overflow: 'auto',
                                 maxHeight: 160,
@@ -202,7 +204,7 @@ export default function AuditTab() {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: '#6B7280', fontFamily: '"DM Mono", monospace', fontSize: 11 }}>—</span>
+                          <span style={{ color: '#6B7280', fontFamily: '"DM Mono", monospace', fontSize: 12 }}>—</span>
                         )}
                       </td>
                     </tr>

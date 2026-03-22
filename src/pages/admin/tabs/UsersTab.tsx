@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface UserRow {
   id: string
@@ -29,6 +30,7 @@ function fmtDate(iso: string) {
 }
 
 export default function UsersTab() {
+  const isMobile = useIsMobile()
   const [users, setUsers]         = useState<UserRow[]>([])
   const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
@@ -109,7 +111,7 @@ export default function UsersTab() {
 
   const th: React.CSSProperties = {
     padding: '10px 14px', textAlign: 'left', fontFamily: '"Outfit", system-ui, sans-serif',
-    fontSize: 10, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600,
+    fontSize: 12, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600,
   }
   const td: React.CSSProperties = { padding: '11px 14px' }
 
@@ -126,7 +128,7 @@ export default function UsersTab() {
           <input
             type="text" placeholder="Buscar por email ou nome..."
             value={search} onChange={e => setSearch(e.target.value)}
-            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, padding: '7px 13px', width: 220, outline: 'none' }}
+            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 220, outline: 'none' }}
           />
           <button
             onClick={() => { setShowInvite(v => !v); setInviteMsg(null) }}
@@ -172,8 +174,8 @@ export default function UsersTab() {
           <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
         </div>
       ) : (
-        <div style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
+          <table style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                 {['Email','Nome','Plano','Status','XP','Nível','Streak','Desde','Ações'].map(h => (
@@ -197,42 +199,42 @@ export default function UsersTab() {
                     </td>
                     <td style={td}>
                       {u.plan !== 'started' ? (
-                        <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 10, fontWeight: 600, background: 'rgba(16,185,129,0.15)', color: '#10B981', border: '1px solid rgba(16,185,129,0.35)' }}>Ativo</span>
+                        <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: 'rgba(16,185,129,0.15)', color: '#10B981', border: '1px solid rgba(16,185,129,0.35)' }}>Ativo</span>
                       ) : (
-                        <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 10, fontWeight: 600, background: 'rgba(107,114,128,0.12)', color: '#9CA3AF', border: '1px solid rgba(107,114,128,0.3)' }}>Gratuito</span>
+                        <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: 'rgba(107,114,128,0.12)', color: '#9CA3AF', border: '1px solid rgba(107,114,128,0.3)' }}>Gratuito</span>
                       )}
                     </td>
                     <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{(u.xp_total ?? 0).toLocaleString('pt-BR')}</td>
                     <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{u.level ?? 1}</td>
                     <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{u.streak_current ?? 0}</td>
-                    <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280' }}>{u.created_at ? fmtDate(u.created_at) : '—'}</td>
+                    <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{u.created_at ? fmtDate(u.created_at) : '—'}</td>
                     <td style={{ ...td }}>
                       <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
                         {u.plan !== 'plus' && (
                           <button onClick={() => promoteToPremium(u.id)} disabled={promoting === u.id}
-                            style={{ padding: '4px 10px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: 7, color: '#F59E0B', fontSize: 10, fontWeight: 600, cursor: promoting === u.id ? 'not-allowed' : 'pointer', opacity: promoting === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
+                            style={{ padding: '4px 10px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: 7, color: '#F59E0B', fontSize: 11, fontWeight: 600, cursor: promoting === u.id ? 'not-allowed' : 'pointer', opacity: promoting === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
                             {promoting === u.id ? '...' : '→ Plus'}
                           </button>
                         )}
                         <button onClick={() => resendMagicLink(u.id, u.email)} disabled={resending === u.id}
-                          style={{ padding: '4px 10px', background: resendOk === u.id ? 'rgba(16,185,129,0.12)' : 'rgba(124,58,237,0.12)', border: `1px solid ${resendOk === u.id ? 'rgba(16,185,129,0.35)' : 'rgba(124,58,237,0.35)'}`, borderRadius: 7, color: resendOk === u.id ? '#10B981' : '#A78BFA', fontSize: 10, fontWeight: 600, cursor: resending === u.id ? 'not-allowed' : 'pointer', opacity: resending === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
+                          style={{ padding: '4px 10px', background: resendOk === u.id ? 'rgba(16,185,129,0.12)' : 'rgba(124,58,237,0.12)', border: `1px solid ${resendOk === u.id ? 'rgba(16,185,129,0.35)' : 'rgba(124,58,237,0.35)'}`, borderRadius: 7, color: resendOk === u.id ? '#10B981' : '#A78BFA', fontSize: 11, fontWeight: 600, cursor: resending === u.id ? 'not-allowed' : 'pointer', opacity: resending === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
                           {resending === u.id ? '...' : resendOk === u.id ? '✓ Enviado' : 'Magic Link'}
                         </button>
                         {/* Excluir */}
                         {isConf ? (
                           <>
                             <button onClick={() => deleteUser(u.id)} disabled={isDel}
-                              style={{ padding: '4px 10px', background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.5)', borderRadius: 7, color: '#EF4444', fontSize: 10, fontWeight: 700, cursor: isDel ? 'not-allowed' : 'pointer' }}>
+                              style={{ padding: '4px 10px', background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.5)', borderRadius: 7, color: '#EF4444', fontSize: 11, fontWeight: 700, cursor: isDel ? 'not-allowed' : 'pointer' }}>
                               {isDel ? '...' : 'Confirmar'}
                             </button>
                             <button onClick={() => setConfirmDel(null)}
-                              style={{ padding: '4px 8px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 7, color: '#6B7280', fontSize: 10, cursor: 'pointer' }}>
+                              style={{ padding: '4px 8px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 7, color: '#6B7280', fontSize: 11, cursor: 'pointer' }}>
                               Cancelar
                             </button>
                           </>
                         ) : (
                           <button onClick={() => setConfirmDel(u.id)}
-                            style={{ padding: '4px 10px', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 7, color: '#EF4444', fontSize: 10, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                            style={{ padding: '4px 10px', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 7, color: '#EF4444', fontSize: 11, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                             Excluir
                           </button>
                         )}

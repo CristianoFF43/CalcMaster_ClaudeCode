@@ -99,9 +99,19 @@ export default function LandingPage() {
             </svg>
             <span style={styles.logoText}>Calc<span style={styles.logoAccent}>Master</span></span>
           </div>
-          <button style={styles.headerBtn} onClick={() => navigate('/login')}>
-            Entrar
-          </button>
+          <div style={{ ...styles.headerActions, gap: isMobile ? 8 : 10 }}>
+            <button style={styles.headerBtn} onClick={() => navigate('/login')}>
+              Entrar
+            </button>
+            <motion.button
+              className="upgrade-pulse"
+              style={styles.headerUpgradeBtn}
+              onClick={() => navigate('/upgrade')}
+              whileTap={{ scale: 0.98 }}
+            >
+              Upgrade
+            </motion.button>
+          </div>
         </div>
       </header>
 
@@ -123,7 +133,7 @@ export default function LandingPage() {
           <motion.h1 variants={FADE_UP} style={{ ...styles.heroTitle, fontSize: isMobile ? 28 : 52, letterSpacing: isMobile ? '-0.5px' : '-1.5px' }}>
             Calcule mais rápido que uma{' '}
             <span style={styles.heroAccent}>calculadora</span>{' '}
-            em 21 dias —{' '}
+            em 21 dias •{' '}
             <span style={styles.heroAccent2}>sem decorar tabuada</span>
           </motion.h1>
 
@@ -357,6 +367,11 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+  },
   logo: {
     display: 'flex',
     alignItems: 'center',
@@ -376,9 +391,21 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(124,58,237,0.4)',
     borderRadius: 10,
     color: '#A78BFA',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: 600,
-    padding: '8px 20px',
+    padding: '9px 16px',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    transition: 'all 0.2s',
+  },
+  headerUpgradeBtn: {
+    background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
+    border: '1px solid rgba(167,139,250,0.35)',
+    borderRadius: 10,
+    color: '#F8F8FF',
+    fontSize: 15,
+    fontWeight: 700,
+    padding: '9px 16px',
     cursor: 'pointer',
     fontFamily: 'inherit',
     transition: 'all 0.2s',
@@ -504,8 +531,8 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1,
   },
   heroStatLabel: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
   },
 
   // Sections
@@ -522,7 +549,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   sectionTag: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
     color: '#7C3AED',
     letterSpacing: '0.15em',
@@ -611,7 +638,7 @@ const styles: Record<string, React.CSSProperties> = {
     margin: '0 0 6px',
   },
   phaseDesc: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#9CA3AF',
     lineHeight: 1.6,
     margin: 0,
@@ -663,8 +690,8 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#F8F8FF',
   },
   testimonialTag: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
     marginTop: 2,
   },
 
@@ -732,15 +759,15 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
   },
   footerLink: {
-    fontSize: 13,
-    color: '#6B7280',
+    fontSize: 14,
+    color: '#9CA3AF',
     cursor: 'pointer',
     transition: 'color 0.15s',
   },
-  footerSep: { color: '#374151', fontSize: 12 },
+  footerSep: { color: '#4B5563', fontSize: 13 },
   footerCopy: {
-    fontSize: 12,
-    color: '#374151',
+    fontSize: 13,
+    color: '#6B7280',
     margin: 0,
   },
 }

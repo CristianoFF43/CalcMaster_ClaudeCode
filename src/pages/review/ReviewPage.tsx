@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { useSpacedRepetition } from '@/hooks/useSpacedRepetition'
 import { useStreak } from '@/hooks/useStreak'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { generateExercise } from '@/lib/exercise-generator'
 import { validateFullAnswer } from '@/lib/validators'
 import { updateSpacedRepetition } from '@/lib/spaced-rep'
@@ -29,6 +30,8 @@ export default function ReviewPage() {
   const { user } = useAuth()
   const { dueReviews, isLoading } = useSpacedRepetition(user?.id)
   const streak = useStreak(user?.id)
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const navigate = useNavigate()
 
   const [phase, setPhase] = useState<ReviewPhase>('loading')
@@ -125,15 +128,20 @@ export default function ReviewPage() {
   return (
     <AppShell>
       <div style={styles.root}>
-        <div style={styles.header}>
-          <button onClick={() => navigate('/dashboard')} style={styles.backBtn}>← Início</button>
+        <div style={{ ...styles.header, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 16px') : '18px 20px', gap: isNarrow ? 10 : 16 }}>
+          <button
+            onClick={() => navigate('/dashboard')}
+            style={{ ...styles.backBtn, fontSize: isMobile ? 15 : 14 }}
+          >
+            ← Início
+          </button>
           <div style={styles.headerCenter}>
-            <span style={styles.headerTitle}>↺ Revisão Espaçada</span>
+            <span style={{ ...styles.headerTitle, fontSize: isMobile ? 18 : 17 }}>↺ Revisão Espaçada</span>
             {items.length > 0 && (
-              <span style={styles.headerSub}>{currentIdx + 1} de {items.length}</span>
+              <span style={{ ...styles.headerSub, fontSize: isMobile ? 12 : 11 }}>{currentIdx + 1} de {items.length}</span>
             )}
           </div>
-          <div style={styles.sessionScore}>
+          <div style={{ ...styles.sessionScore, alignSelf: isNarrow ? 'flex-start' : 'center' }}>
             <span style={styles.scoreGreen}>{sessionCorrect} ✓</span>
             <span style={styles.scoreMuted}>/</span>
             <span style={styles.scoreTotal}>{sessionTotal}</span>
@@ -150,7 +158,7 @@ export default function ReviewPage() {
           </div>
         )}
 
-        <div style={styles.content}>
+        <div style={{ ...styles.content, padding: isMobile ? (isNarrow ? '20px 12px' : '24px 14px') : '32px 16px' }}>
           <AnimatePresence mode="wait">
 
             {phase === 'loading' && (
@@ -168,12 +176,12 @@ export default function ReviewPage() {
             )}
 
             {phase === 'empty' && (
-              <motion.div key="empty" style={styles.emptyCard}
+              <motion.div key="empty" style={{ ...styles.emptyCard, padding: isMobile ? '28px 20px' : '40px 36px' }}
                 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
                 <div style={styles.emptyIcon}>✓</div>
                 <h2 style={styles.emptyTitle}>Tudo em dia!</h2>
                 <p style={styles.emptyDesc}>
-                  Nenhuma revisão pendente por agora. Volte mais tarde ou explore novos módulos.
+                  Nenhuma revisão pendente no momento. Continue praticando para gerar próximas revisões.
                 </p>
                 <button style={styles.primaryBtn} onClick={() => navigate('/skill-tree')}>
                   Ver Mapa →
@@ -182,13 +190,13 @@ export default function ReviewPage() {
             )}
 
             {phase === 'answering' && exercise && (
-              <motion.div key={`answer-${currentIdx}`} style={styles.exerciseCard}
+              <motion.div key={`answer-${currentIdx}`} style={{ ...styles.exerciseCard, padding: isMobile ? '28px 18px' : '40px 36px' }}
                 initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 <div style={styles.techLabel}>{exercise.technique}</div>
-                <div style={styles.problem}>
-                  <span style={styles.probA}>{exercise.operandA}</span>
-                  <span style={styles.probTimes}>×</span>
-                  <span style={styles.probB}>{exercise.operandB}</span>
+                <div style={{ ...styles.problem, gap: isMobile ? 8 : 12 }}>
+                  <span style={{ ...styles.probA, fontSize: isMobile ? 44 : 52 }}>{exercise.operandA}</span>
+                  <span style={{ ...styles.probTimes, fontSize: isMobile ? 30 : 32 }}>×</span>
+                  <span style={{ ...styles.probB, fontSize: isMobile ? 44 : 52 }}>{exercise.operandB}</span>
                 </div>
                 <div style={styles.probLine} />
                 <form onSubmit={handleSubmit} style={styles.form}>
@@ -197,7 +205,7 @@ export default function ReviewPage() {
                     value={inputValue}
                     onChange={e => setInputValue(e.target.value)}
                     placeholder="Resposta"
-                    style={styles.input}
+                    style={{ ...styles.input, fontSize: isMobile ? 22 : 24, padding: isMobile ? '12px 14px' : '14px 16px' }}
                     autoFocus
                     autoComplete="off"
                   />
@@ -213,6 +221,7 @@ export default function ReviewPage() {
                 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                 style={{
                   ...styles.feedbackCard,
+                  padding: isMobile ? '30px 20px' : '36px 32px',
                   borderColor: lastResult.isCorrect ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)',
                 }}>
                 <div style={{
@@ -236,11 +245,11 @@ export default function ReviewPage() {
             )}
 
             {phase === 'complete' && (
-              <motion.div key="complete" style={styles.completeCard}
+              <motion.div key="complete" style={{ ...styles.completeCard, padding: isMobile ? '30px 20px' : '40px 36px' }}
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
                 <div style={styles.completeStar}>★</div>
                 <h2 style={styles.completeTitle}>Revisão Concluída!</h2>
-                <div style={styles.completeStats}>
+                <div style={{ ...styles.completeStats, flexWrap: isMobile ? 'wrap' : 'nowrap', justifyContent: 'center', rowGap: 12 }}>
                   <div style={styles.completeStat}>
                     <span style={styles.completeStatVal}>{sessionCorrect}</span>
                     <span style={styles.completeStatKey}>corretas</span>
@@ -254,7 +263,7 @@ export default function ReviewPage() {
                     <span style={styles.completeStatKey}>XP</span>
                   </div>
                 </div>
-                <div style={styles.completeActions}>
+                <div style={{ ...styles.completeActions, flexDirection: isNarrow ? 'column' : 'row' }}>
                   <button style={styles.primaryBtn} onClick={() => navigate('/dashboard')}>Início</button>
                   <button style={styles.secondaryBtn} onClick={() => navigate('/skill-tree')}>Mapa</button>
                 </div>
@@ -282,21 +291,21 @@ const styles: Record<string, React.CSSProperties> = {
   },
   header: {
     display: 'flex', alignItems: 'center', gap: 16,
-    padding: '20px 32px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: '#0D0D16',
+    padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: '#0D0D16',
   },
   backBtn: {
-    background: 'none', border: 'none', color: '#6B7280',
+    background: 'none', border: 'none', color: '#9CA3AF',
     fontSize: 14, cursor: 'pointer', fontFamily: 'inherit',
   },
   headerCenter: { flex: 1, display: 'flex', flexDirection: 'column', gap: 2 },
   headerTitle: {
     fontFamily: '"Syne", system-ui, sans-serif', fontSize: 17, fontWeight: 700, color: '#F8F8FF',
   },
-  headerSub: { fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280' },
+  headerSub: { fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF' },
   sessionScore: { display: 'flex', alignItems: 'center', gap: 4 },
   scoreGreen: { fontFamily: '"DM Mono", monospace', fontSize: 15, color: '#10B981' },
-  scoreMuted: { color: '#4B5563', fontSize: 13 },
-  scoreTotal: { fontFamily: '"DM Mono", monospace', fontSize: 15, color: '#6B7280' },
+  scoreMuted: { color: '#6B7280', fontSize: 13 },
+  scoreTotal: { fontFamily: '"DM Mono", monospace', fontSize: 15, color: '#9CA3AF' },
   progressTrack: { height: 3, background: 'rgba(255,255,255,0.06)' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg, #7C3AED, #A855F7)' },
   content: {
@@ -305,7 +314,7 @@ const styles: Record<string, React.CSSProperties> = {
   centerMsg: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 },
   loadingDots: { display: 'flex', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: '50%', background: '#7C3AED' },
-  loadingText: { fontSize: 14, color: '#6B7280' },
+  loadingText: { fontSize: 15, color: '#9CA3AF' },
   emptyCard: {
     background: '#12121A', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 20,
     padding: '40px 36px', maxWidth: 380, width: '100%',
@@ -315,14 +324,14 @@ const styles: Record<string, React.CSSProperties> = {
   emptyTitle: {
     fontFamily: '"Syne", system-ui, sans-serif', fontSize: 26, fontWeight: 700, color: '#F8F8FF', margin: 0,
   },
-  emptyDesc: { fontSize: 14, color: '#9CA3AF', textAlign: 'center', lineHeight: 1.6, margin: 0 },
+  emptyDesc: { fontSize: 15, color: '#D1D5DB', textAlign: 'center', lineHeight: 1.65, margin: 0 },
   exerciseCard: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20,
     padding: '40px 36px', maxWidth: 400, width: '100%',
     display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-end',
   },
   techLabel: {
-    alignSelf: 'flex-start', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#7C3AED',
+    alignSelf: 'flex-start', fontFamily: '"DM Mono", monospace', fontSize: 13, color: '#A78BFA',
     letterSpacing: '0.1em', background: 'rgba(124,58,237,0.1)',
     border: '1px solid rgba(124,58,237,0.2)', borderRadius: 6, padding: '2px 8px',
   },
@@ -357,8 +366,8 @@ const styles: Record<string, React.CSSProperties> = {
   feedbackTitle: {
     fontFamily: '"Syne", system-ui, sans-serif', fontSize: 22, fontWeight: 700, color: '#F8F8FF',
   },
-  feedbackAnswer: { fontSize: 15, color: '#9CA3AF' },
-  feedbackHint: { fontSize: 12, color: '#6B7280', fontStyle: 'italic' },
+  feedbackAnswer: { fontSize: 16, color: '#D1D5DB' },
+  feedbackHint: { fontSize: 14, color: '#9CA3AF', fontStyle: 'italic' },
   completeCard: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20,
     padding: '40px 36px', maxWidth: 380, width: '100%',
@@ -375,7 +384,7 @@ const styles: Record<string, React.CSSProperties> = {
   completeStatVal: {
     fontFamily: '"DM Mono", monospace', fontSize: 24, fontWeight: 500, color: '#F8F8FF',
   },
-  completeStatKey: { fontSize: 11, color: '#6B7280' },
+  completeStatKey: { fontSize: 13, color: '#9CA3AF' },
   completeActions: { display: 'flex', gap: 10, width: '100%' },
   secondaryBtn: {
     flex: 1, background: 'rgba(255,255,255,0.05)', color: '#9CA3AF',

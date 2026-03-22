@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { CURRICULUM, PHASE_LABELS } from '@/constants/curriculum'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 type PlanTier = 'started' | 'pro' | 'plus'
 
@@ -48,6 +49,7 @@ function planIncludes(modulePlan: PlanTier, userPlan: PlanTier): boolean {
 }
 
 export default function PlanosTab() {
+  const isMobile = useIsMobile()
   const [users, setUsers]           = useState<UserPlan[]>([])
   const [dbMods, setDbMods]         = useState<DbModuleSlim[]>([])
   const [loading, setLoading]       = useState(true)
@@ -135,7 +137,7 @@ export default function PlanosTab() {
       </div>
 
       {/* ── Cards de plano expandíveis ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 32 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 14, marginBottom: 32 }}>
         {(['started', 'pro', 'plus'] as PlanTier[]).map(tier => {
           const cfg     = PLAN_CFG[tier]
           const isOpen  = openPlan === tier
@@ -162,7 +164,7 @@ export default function PlanosTab() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                       <span style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 18, fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
-                      <span style={{ fontSize: 10, color: '#6B7280', background: 'rgba(255,255,255,0.06)', padding: '1px 7px', borderRadius: 4 }}>{cfg.sublabel}</span>
+                      <span style={{ fontSize: 11, color: '#6B7280', background: 'rgba(255,255,255,0.06)', padding: '1px 7px', borderRadius: 4 }}>{cfg.sublabel}</span>
                     </div>
                     <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>
                       {access.length} módulos acessíveis · {excl.length} exclusivos deste plano
@@ -180,7 +182,7 @@ export default function PlanosTab() {
                   ].map(s => (
                     <div key={s.label} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: '7px 10px' }}>
                       <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 18, fontWeight: 600, color: s.color, lineHeight: 1 }}>{s.value}</div>
-                      <div style={{ fontSize: 10, color: '#6B7280', marginTop: 3 }}>{s.label}</div>
+                      <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>{s.label}</div>
                     </div>
                   ))}
                 </div>
@@ -189,7 +191,7 @@ export default function PlanosTab() {
               {/* Lista de módulos expandida */}
               {isOpen && (
                 <div style={{ padding: '14px 20px 18px' }}>
-                  <p style={{ fontSize: 10, fontWeight: 700, color: '#6B7280', letterSpacing: 1, textTransform: 'uppercase', margin: '0 0 12px', fontFamily: '"DM Mono", monospace' }}>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: '#6B7280', letterSpacing: 1, textTransform: 'uppercase', margin: '0 0 12px', fontFamily: '"DM Mono", monospace' }}>
                     Conteúdo incluído (configurado em Conteúdo)
                   </p>
 
@@ -198,7 +200,7 @@ export default function PlanosTab() {
                     if (phaseMods.length === 0) return null
                     return (
                       <div key={phase} style={{ marginBottom: 12 }}>
-                        <div style={{ fontSize: 10, color: '#7C3AED', fontWeight: 700, fontFamily: '"DM Mono", monospace', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>
+                        <div style={{ fontSize: 11, color: '#7C3AED', fontWeight: 700, fontFamily: '"DM Mono", monospace', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>
                           Fase {phase} — {PHASE_LABELS[phase]}
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -212,11 +214,11 @@ export default function PlanosTab() {
                                 background: isExcl ? cfg.bg : 'rgba(255,255,255,0.03)',
                                 border: isExcl ? `1px solid ${cfg.border}` : '1px solid transparent',
                               }}>
-                                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 10, fontWeight: 700, color: mc.color, flexShrink: 0 }}>
+                                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, fontWeight: 700, color: mc.color, flexShrink: 0 }}>
                                   #{String(m.globalIdx).padStart(2,'0')}
                                 </span>
                                 <span style={{ fontSize: 12, color: '#D1D5DB', flex: 1 }}>{m.title}</span>
-                                <span style={{ fontSize: 10, color: '#6B7280', flexShrink: 0, fontFamily: '"DM Mono", monospace' }}>{m.xpReward}xp</span>
+                                <span style={{ fontSize: 11, color: '#6B7280', flexShrink: 0, fontFamily: '"DM Mono", monospace' }}>{m.xpReward}xp</span>
                               </div>
                             )
                           })}
@@ -231,12 +233,12 @@ export default function PlanosTab() {
                     if (!locked.length) return null
                     return (
                       <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                        <div style={{ fontSize: 10, color: '#4B5563', fontFamily: '"DM Mono", monospace', marginBottom: 5 }}>
+                        <div style={{ fontSize: 11, color: '#4B5563', fontFamily: '"DM Mono", monospace', marginBottom: 5 }}>
                           BLOQUEADOS — {locked.length} módulos (exigem plano superior)
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                           {locked.map(m => (
-                            <span key={m.globalIdx} style={{ fontSize: 10, fontFamily: '"DM Mono", monospace', color: '#4B5563', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '2px 7px', borderRadius: 4 }}>
+                            <span key={m.globalIdx} style={{ fontSize: 11, fontFamily: '"DM Mono", monospace', color: '#4B5563', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '2px 7px', borderRadius: 4 }}>
                               #{String(m.globalIdx).padStart(2,'0')}
                             </span>
                           ))}
@@ -252,7 +254,7 @@ export default function PlanosTab() {
       </div>
 
       {/* ── Métricas ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 10, marginBottom: 24 }}>
         {[
           { label: 'Total usuários', value: counts.total, color: '#F8F8FF' },
           { label: 'Conversão paga', value: `${conversion}%`, color: '#10B981' },
@@ -261,7 +263,7 @@ export default function PlanosTab() {
         ].map(c => (
           <div key={c.label} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: '14px 18px' }}>
             <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 24, fontWeight: 500, color: c.color, lineHeight: 1 }}>{c.value}</div>
-            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 4 }}>{c.label}</div>
+            <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 4 }}>{c.label}</div>
           </div>
         ))}
       </div>
@@ -277,11 +279,11 @@ export default function PlanosTab() {
           const cfg = PLAN_CFG[p]
           return (
             <div key={p} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-              <div style={{ width: 52, fontFamily: '"DM Mono", monospace', fontSize: 11, color: cfg.color, textAlign: 'right' }}>{cfg.label}</div>
+              <div style={{ width: 52, fontFamily: '"DM Mono", monospace', fontSize: 12, color: cfg.color, textAlign: 'right' }}>{cfg.label}</div>
               <div style={{ flex: 1, background: 'rgba(255,255,255,0.05)', borderRadius: 4, height: 8, overflow: 'hidden' }}>
                 <div style={{ width: `${pct}%`, height: '100%', background: cfg.color, borderRadius: 4, transition: 'width 0.5s ease' }} />
               </div>
-              <div style={{ width: 72, fontFamily: '"DM Mono", monospace', fontSize: 11, color: cfg.color }}>
+              <div style={{ width: 72, fontFamily: '"DM Mono", monospace', fontSize: 12, color: cfg.color }}>
                 {cnt} ({Math.round(pct)}%)
               </div>
             </div>
@@ -313,7 +315,7 @@ export default function PlanosTab() {
           <input
             type="text" placeholder="Buscar por e-mail ou nome..."
             value={search} onChange={e => setSearch(e.target.value)}
-            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, padding: '7px 13px', width: 240, outline: 'none' }}
+            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 240, outline: 'none' }}
           />
         </div>
       </div>
@@ -324,10 +326,10 @@ export default function PlanosTab() {
           <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
         </div>
       ) : (
-        <div style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 80px 60px 90px 160px', padding: '9px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 80px 60px 90px 160px', minWidth: 860, padding: '9px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             {['Email / Nome', 'Plano', 'XP', 'Nível', 'Cadastro', 'Alterar plano'].map(h => (
-              <span key={h} style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
+              <span key={h} style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
             ))}
           </div>
 
@@ -339,22 +341,22 @@ export default function PlanosTab() {
             const tier = (['started','pro','plus'].includes(u.plan) ? u.plan : 'started') as PlanTier
             const cfg  = PLAN_CFG[tier]
             return (
-              <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1fr 120px 80px 60px 90px 160px', padding: '11px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+              <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1fr 120px 80px 60px 90px 160px', minWidth: 860, padding: '12px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                 <div>
                   <div style={{ fontSize: 12, fontFamily: '"DM Mono", monospace', color: '#9CA3AF' }}>{u.email}</div>
                   {u.display_name && <div style={{ fontSize: 12, color: '#D1D5DB', marginTop: 2 }}>{u.display_name}</div>}
                 </div>
-                <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, width: 'fit-content' }}>
+                <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, width: 'fit-content' }}>
                   {cfg.label}
                 </span>
                 <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{(u.xp_total ?? 0).toLocaleString('pt-BR')}</span>
                 <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{u.level ?? 1}</span>
-                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280' }}>{fmtDate(u.created_at)}</span>
+                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{fmtDate(u.created_at)}</span>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {(['started', 'pro', 'plus'] as PlanTier[]).filter(p => p !== tier).map(p => {
                     const pc = PLAN_CFG[p]
                     return (
-                      <button key={p} onClick={() => changePlan(u.id, p)} disabled={changing === u.id} style={{ padding: '3px 9px', borderRadius: 6, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.5 : 1, fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 10, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, transition: 'all 0.15s' }}>
+                      <button key={p} onClick={() => changePlan(u.id, p)} disabled={changing === u.id} style={{ padding: '3px 9px', borderRadius: 6, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.5 : 1, fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 11, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, transition: 'all 0.15s' }}>
                         {changing === u.id ? '...' : `→ ${pc.label}`}
                       </button>
                     )

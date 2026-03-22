@@ -6,6 +6,7 @@
 import { supabase } from '@/lib/supabase'
 import { XP_RULES, getStreakMultiplier, getLevelFromXP } from '@/constants/xp-rules'
 import { checkAchievementUnlock } from '@/constants/achievements'
+import { initSpacedRepetition } from '@/lib/spaced-rep'
 import type { XPGainEvent } from '@/types/gamification.types'
 
 interface AchievementRow {
@@ -332,6 +333,16 @@ export async function completeLessonProgress(
     if (insErr) {
       console.error('[completeLessonProgress] insert error:', insErr)
       return { xpGained: 0, newAchievements: [], error: 'progress_insert_failed' }
+    }
+  }
+
+  // Ao concluir um módulo, garante inicialização da revisão espaçada.
+  // Usa upsert internamente, então é seguro chamar em repetições.
+  if (newStatus === 'completed') {
+    try {
+      await initSpacedRepetition(userId, moduleId)
+    } catch (srErr) {
+      console.error('[completeLessonProgress] spaced_repetition init error:', srErr)
     }
   }
 

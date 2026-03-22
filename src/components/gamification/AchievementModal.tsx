@@ -214,7 +214,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   unlockedLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: 500,
     letterSpacing: '0.15em',
     color: '#7C3AED',

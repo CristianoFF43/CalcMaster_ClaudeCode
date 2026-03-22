@@ -220,10 +220,10 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 4, padding: '2px 8px',
   },
   achUnlockedBadge: {
-    fontSize: 10, color: '#10B981', fontFamily: '"DM Mono", monospace',
+    fontSize: 11, color: '#10B981', fontFamily: '"DM Mono", monospace',
     letterSpacing: '0.05em',
   },
   achLockedBadge: {
-    fontSize: 10, color: '#4B5563', fontFamily: '"DM Mono", monospace',
+    fontSize: 11, color: '#4B5563', fontFamily: '"DM Mono", monospace',
   },
 }

@@ -43,6 +43,7 @@ export default function Dashboard() {
   const { dueReviews, hasDueReviews } = useSpacedRepetition(user?.id)
   const navigate  = useNavigate()
   const isMobile  = useIsMobile()
+  const isNarrow  = useIsMobile(430)
 
   const displayName = user?.user_metadata?.display_name
     ?? user?.email?.split('@')[0]
@@ -50,7 +51,7 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      <div style={{ ...styles.page, padding: isMobile ? '16px 16px 24px' : '32px 40px' }}>
+      <div style={{ ...styles.page, padding: isMobile ? (isNarrow ? '14px 14px 24px' : '16px 16px 24px') : '32px 40px' }}>
         {/* ── Banner: criar senha (Magic Link → senha) ── */}
         {user && <CreatePasswordBanner user={user} />}
 
@@ -65,7 +66,7 @@ export default function Dashboard() {
             <p style={styles.greeting}>Bem-vindo de volta,</p>
             <h1 style={{ ...styles.name, fontSize: isMobile ? 24 : 32 }}>{displayName}</h1>
           </motion.div>
-          <motion.div variants={FADE_UP} style={{ ...styles.headerMeta, marginTop: isMobile ? 8 : 0 }}>
+          <motion.div variants={FADE_UP} style={{ ...styles.headerMeta, marginTop: isMobile ? 8 : 0, gap: isNarrow ? 8 : 10 }}>
             <span style={styles.dateChip}>
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
@@ -83,7 +84,7 @@ export default function Dashboard() {
         {/* ── Banner de revisões vencidas ── */}
         {hasDueReviews && (
           <motion.div
-            style={styles.reviewBanner}
+            style={{ ...styles.reviewBanner, padding: isMobile ? '14px 14px' : '14px 20px', gap: isMobile ? 10 : 14, alignItems: isNarrow ? 'flex-start' : 'center' }}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -91,14 +92,14 @@ export default function Dashboard() {
           >
             <span style={styles.reviewIcon}>↺</span>
             <div>
-              <p style={styles.reviewTitle}>
+              <p style={{ ...styles.reviewTitle, fontSize: isMobile ? 15 : 14 }}>
                 {dueReviews.length} técnica{dueReviews.length > 1 ? 's' : ''} precisam de revisão
               </p>
-              <p style={styles.reviewSub}>
+              <p style={{ ...styles.reviewSub, fontSize: isMobile ? 14 : 13 }}>
                 Não deixe o conhecimento esfriar. Revise agora.
               </p>
             </div>
-            <span style={styles.reviewCta}>Revisar →</span>
+            <span style={{ ...styles.reviewCta, fontSize: isMobile ? 14 : 13, marginLeft: isNarrow ? 0 : 'auto' }}>Revisar →</span>
           </motion.div>
         )}
 
@@ -245,21 +246,21 @@ export default function Dashboard() {
           transition={{ delay: 0.4 }}
         >
           <h2 style={styles.sectionTitle}>Ações rápidas</h2>
-          <div style={{ ...styles.quickActions, gridTemplateColumns: isMobile ? 'repeat(3, 1fr)' : 'repeat(3, 1fr)', gap: isMobile ? 8 : 12 }}>
+          <div style={{ ...styles.quickActions, gridTemplateColumns: isNarrow ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, 1fr)', gap: isMobile ? 8 : 12 }}>
             {[
               { icon: '◈', label: 'Ver mapa', sub: 'Skill Tree completa', to: '/skill-tree', color: '#7C3AED' },
               { icon: '⚡', label: 'Speed Challenge', sub: 'Bata seu recorde', to: '/challenge/x11', color: '#F59E0B' },
-              { icon: '↺', label: 'Revisão', sub: `${dueReviews.length} pendentes`, to: '/review', color: '#10B981' },
+              { icon: '↺', label: 'Revisão', sub: dueReviews.length > 0 ? `${dueReviews.length} pendentes` : 'Sem pendências', to: '/review', color: '#10B981' },
             ].map((action) => (
               <motion.div
                 key={action.to}
-                style={{ ...styles.quickCard }}
+                style={{ ...styles.quickCard, padding: isMobile ? '16px 14px' : '18px 18px' }}
                 whileHover={{ y: -3, transition: { duration: 0.15 } }}
                 onClick={() => navigate(action.to)}
               >
-                <span style={{ ...styles.quickIcon, color: action.color }}>{action.icon}</span>
-                <p style={styles.quickLabel}>{action.label}</p>
-                <p style={styles.quickSub}>{action.sub}</p>
+                <span style={{ ...styles.quickIcon, color: action.color, fontSize: isMobile ? 22 : 24 }}>{action.icon}</span>
+                <p style={{ ...styles.quickLabel, fontSize: isMobile ? 14 : 15 }}>{action.label}</p>
+                <p style={{ ...styles.quickSub, fontSize: isMobile ? 12.5 : 13 }}>{action.sub}</p>
               </motion.div>
             ))}
           </div>
@@ -286,8 +287,8 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 8,
   },
   greeting: {
-    color: '#6B7280',
-    fontSize: 14,
+    color: '#9CA3AF',
+    fontSize: 15,
     margin: 0,
     fontWeight: 400,
   },
@@ -317,8 +318,8 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(255,255,255,0.08)',
     borderRadius: 20,
     padding: '5px 12px',
-    fontSize: 12,
-    color: '#9CA3AF',
+    fontSize: 13,
+    color: '#D1D5DB',
     textTransform: 'capitalize',
   },
 
@@ -345,8 +346,8 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
   },
   reviewSub: {
-    color: '#6B7280',
-    fontSize: 12,
+    color: '#9CA3AF',
+    fontSize: 13,
     margin: '2px 0 0',
   },
   reviewCta: {
@@ -403,8 +404,8 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: 2,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
     margin: 0,
   },
   multiplierPill: {
@@ -421,8 +422,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   statFooter: {
     marginTop: 8,
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
   },
   xpLevelDisplay: {
     display: 'flex',
@@ -440,14 +441,14 @@ const styles: Record<string, React.CSSProperties> = {
   },
   xpLevelLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: 500,
     color: '#6B7280',
     letterSpacing: '1px',
   },
   xpTitleDisplay: {
-    fontSize: 13,
-    color: '#9CA3AF',
+    fontSize: 14,
+    color: '#D1D5DB',
     margin: '0 0 14px',
     fontWeight: 500,
   },
@@ -485,12 +486,12 @@ const styles: Record<string, React.CSSProperties> = {
   },
   xpCurrent: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
   },
   xpNext: {
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
   },
   goalCircle: {
     position: 'relative',
@@ -510,14 +511,14 @@ const styles: Record<string, React.CSSProperties> = {
   },
   goalSub: {
     marginTop: 4,
-    fontSize: 12,
-    color: '#9CA3AF',
+    fontSize: 13,
+    color: '#D1D5DB',
   },
 
   section: { display: 'flex', flexDirection: 'column', gap: 12 },
   sectionTitle: {
     fontFamily: '"Syne", system-ui, sans-serif',
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: 700,
     color: '#9CA3AF',
     letterSpacing: '0.05em',
@@ -560,8 +561,8 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: '-0.3px',
   },
   continueSub: {
-    fontSize: 13,
-    color: '#6B7280',
+    fontSize: 14,
+    color: '#9CA3AF',
     margin: '0 0 14px',
   },
   continueProgress: {
@@ -583,8 +584,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   continueProgressText: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 12,
-    color: '#7C3AED',
+    fontSize: 13,
+    color: '#A78BFA',
   },
   continueCta: { flexShrink: 0 },
   continueCtaBtn: {
@@ -625,8 +626,8 @@ const styles: Record<string, React.CSSProperties> = {
     margin: '0 0 4px',
   },
   quickSub: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
     margin: 0,
   },
 }

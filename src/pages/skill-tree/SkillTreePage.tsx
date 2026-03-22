@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import AppShell from '@/components/layout/AppShell'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { CURRICULUM, PHASE_LABELS, SYSTEM_LABELS, type ModuleDefinition } from '@/constants/curriculum'
 
 type NodeStatus = 'locked' | 'available' | 'in_progress' | 'completed' | 'mastered'
@@ -153,20 +154,40 @@ CURRICULUM.forEach((m, i) => { MODULE_NUMBERS[m.technique] = i + 1 })
 interface NodeDetailPanelProps {
   module: ModuleDefinition
   status: NodeStatus
+  isMobile: boolean
   onClose: () => void
   onStart: () => void
 }
 
-function NodeDetailPanel({ module, status, onClose, onStart }: NodeDetailPanelProps) {
+function NodeDetailPanel({ module, status, isMobile, onClose, onStart }: NodeDetailPanelProps) {
   return (
     <motion.div
-      style={styles.detailPanel}
-      initial={{ x: 40, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: 40, opacity: 0 }}
+      style={{
+        ...styles.detailPanel,
+        ...(isMobile
+          ? {
+            right: 0,
+            left: 0,
+            bottom: 0,
+            top: 'auto',
+            transform: 'none',
+            width: '100%',
+            borderRadius: '18px 18px 0 0',
+            borderLeft: 'none',
+            borderRight: 'none',
+            borderBottom: 'none',
+            maxHeight: '70vh',
+            overflowY: 'auto',
+            padding: '20px 16px 22px',
+          }
+          : {}),
+      }}
+      initial={isMobile ? { y: 28, opacity: 0 } : { x: 40, opacity: 0 }}
+      animate={isMobile ? { y: 0, opacity: 1 } : { x: 0, opacity: 1 }}
+      exit={isMobile ? { y: 24, opacity: 0 } : { x: 40, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
-      <button onClick={onClose} style={styles.closeBtn}>✕</button>
+      <button onClick={onClose} style={{ ...styles.closeBtn, top: isMobile ? 10 : 14, right: isMobile ? 12 : 14 }}>✕</button>
 
       <div style={styles.detailPhase}>
         Fase {module.phase} — {PHASE_LABELS[module.phase]}
@@ -208,33 +229,35 @@ function NodeDetailPanel({ module, status, onClose, onStart }: NodeDetailPanelPr
 }
 
 export default function SkillTreePage() {
-  const { user } = useAuth()
-  const { getModuleStatus } = useProgress(user?.id)
+  const { user, plan, isAdmin } = useAuth()
+  const { getModuleStatus } = useProgress(user?.id, plan, isAdmin)
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const [selected, setSelected] = useState<ModuleDefinition | null>(null)
 
   return (
     <AppShell>
-      <div style={styles.page}>
-        <div style={styles.header}>
+      <div style={{ ...styles.page, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 14px') : '32px 32px', gap: isMobile ? 14 : 20 }}>
+        <div style={{ ...styles.header, flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 10 : 0 }}>
           <div>
-            <h1 style={styles.title}>Mapa de Técnicas</h1>
-            <p style={styles.subtitle}>Sua jornada do básico ao domínio absoluto</p>
+            <h1 style={{ ...styles.title, fontSize: isMobile ? 24 : 28 }}>Mapa de Técnicas</h1>
+            <p style={{ ...styles.subtitle, fontSize: isMobile ? 14 : 15 }}>Sua jornada do básico ao domínio absoluto</p>
           </div>
-          <div style={styles.legend}>
+          <div style={{ ...styles.legend, justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
             {Object.entries(STATUS_COLORS).map(([status, colors]) => (
               <div key={status} style={styles.legendItem}>
                 <div style={{
                   width: 10, height: 10, borderRadius: '50%',
                   background: colors.bg, border: `1.5px solid ${colors.border}`,
                 }} />
-                <span style={styles.legendLabel}>{STATUS_LABELS_PT[status as NodeStatus]}</span>
+                <span style={{ ...styles.legendLabel, fontSize: isMobile ? 12.5 : 12 }}>{STATUS_LABELS_PT[status as NodeStatus]}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div style={styles.canvasWrapper}>
+        <div style={{ ...styles.canvasWrapper, minHeight: isMobile ? 560 : 680 }}>
           {/* SVG de conexões */}
           <svg
             style={styles.connectionSvg}
@@ -290,6 +313,8 @@ export default function SkillTreePage() {
                 key={module.technique}
                 style={{
                   ...styles.node,
+                  width: isMobile ? 38 : 42,
+                  height: isMobile ? 38 : 42,
                   left: `${pos.x}%`,
                   top:  `${pos.y}%`,
                   background: colors.bg,
@@ -307,17 +332,17 @@ export default function SkillTreePage() {
                 transition={{ delay: Math.random() * 0.4, type: 'spring', stiffness: 300 }}
                 title={module.title}
               >
-                <span style={styles.nodeIcon}>{STATUS_ICONS[status]}</span>
+                <span style={{ ...styles.nodeIcon, fontSize: isMobile ? 15 : 16 }}>{STATUS_ICONS[status]}</span>
                 {status === 'mastered' && (
                   <div style={styles.masteredStar} className="glow-gold">★</div>
                 )}
                 <span style={{
                   position: 'absolute',
-                  bottom: -20,
+                  bottom: isMobile ? -18 : -20,
                   left: '50%',
                   transform: 'translateX(-50%)',
                   fontFamily: '"DM Mono", monospace',
-                  fontSize: 11,
+                  fontSize: isMobile ? 12 : 11,
                   fontWeight: 700,
                   color: status === 'locked' ? 'rgba(255,255,255,0.35)' : '#A78BFA',
                   background: 'rgba(10,10,15,0.75)',
@@ -340,7 +365,7 @@ export default function SkillTreePage() {
             { phase: 3, top: '56%', label: 'F3 — Integração' },
             { phase: 4, top: '79%', label: 'F4 — Domínio'    },
           ] as const).map(({ phase, top, label }) => (
-            <div key={phase} style={{ ...styles.phaseLabel, top, left: '1%' }}>
+            <div key={phase} style={{ ...styles.phaseLabel, top, left: isMobile ? '2%' : '1%', fontSize: isMobile ? 11 : 12 }}>
               {label}
             </div>
           ))}
@@ -352,6 +377,7 @@ export default function SkillTreePage() {
             <NodeDetailPanel
               module={selected}
               status={getModuleStatus(selected.technique) as NodeStatus}
+              isMobile={isMobile}
               onClose={() => setSelected(null)}
               onStart={() => navigate(`/lesson/${selected.technique}/0`)}
             />
@@ -385,8 +411,8 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: '-0.5px',
   },
   subtitle: {
-    fontSize: 14,
-    color: '#6B7280',
+    fontSize: 15,
+    color: '#9CA3AF',
     margin: '4px 0 0',
   },
   legend: {
@@ -402,8 +428,8 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 5,
   },
   legendLabel: {
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
   },
   canvasWrapper: {
     flex: 1,
@@ -449,9 +475,9 @@ const styles: Record<string, React.CSSProperties> = {
   phaseLabel: {
     position: 'absolute',
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
-    color: 'rgba(124,58,237,0.4)',
+    color: 'rgba(167,139,250,0.62)',
     letterSpacing: '1px',
     pointerEvents: 'none',
   },
@@ -480,8 +506,8 @@ const styles: Record<string, React.CSSProperties> = {
     padding: 4,
   },
   detailPhase: {
-    fontSize: 11,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
     fontWeight: 600,
     letterSpacing: '0.05em',
     textTransform: 'uppercase',
@@ -497,8 +523,8 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: '-0.3px',
   },
   detailDesc: {
-    fontSize: 13,
-    color: '#9CA3AF',
+    fontSize: 14,
+    color: '#D1D5DB',
     lineHeight: 1.6,
     margin: '0 0 16px',
   },
@@ -513,15 +539,15 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(255,255,255,0.06)',
   },
   detailMetaItem: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#F8F8FF',
   },
   lockedMsg: {
     padding: '10px 14px',
     background: 'rgba(255,255,255,0.04)',
     borderRadius: 10,
-    fontSize: 13,
-    color: '#6B7280',
+    fontSize: 14,
+    color: '#9CA3AF',
     textAlign: 'center',
   },
   startBtn: {

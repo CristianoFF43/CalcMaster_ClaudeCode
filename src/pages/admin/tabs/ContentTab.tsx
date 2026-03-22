@@ -149,8 +149,8 @@ export default function ContentTab() {
       <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
         {(Object.entries(PLAN_META) as [PlanTier, typeof PLAN_META.plus][]).map(([tier, meta]) => (
           <div key={tier} style={{ display: 'flex', alignItems: 'center', gap: 8, background: meta.bg, border: `1px solid ${meta.border}`, borderRadius: 8, padding: '5px 13px' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: meta.color, fontFamily: '"DM Mono", monospace' }}>{meta.label}</span>
-            <span style={{ fontSize: 11, color: '#6B7280' }}>{enriched.filter(m => m.minPlan === tier).length} módulos</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: meta.color, fontFamily: '"DM Mono", monospace' }}>{meta.label}</span>
+            <span style={{ fontSize: 12, color: '#9CA3AF' }}>{enriched.filter(m => m.minPlan === tier).length} módulos</span>
           </div>
         ))}
       </div>
@@ -166,17 +166,17 @@ export default function ContentTab() {
         return (
           <div key={phase} style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-              <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 10, fontWeight: 700, color: '#7C3AED', background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.25)', padding: '2px 9px', borderRadius: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
+              <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, fontWeight: 700, color: '#7C3AED', background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.25)', padding: '2px 9px', borderRadius: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
                 Fase {phase}
               </span>
               <span style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 15, fontWeight: 700, color: '#F8F8FF' }}>{PHASE_LABELS[phase]}</span>
             </div>
 
-            <div style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
+            <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
               {/* Header */}
-              <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr 100px 190px 50px 70px 120px', padding: '8px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr 100px 190px 50px 70px 120px', minWidth: 920, padding: '9px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                 {['#','Módulo','Sistema','Plano mínimo','XP','Etapas','Status'].map(h => (
-                  <span key={h} style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
+                  <span key={h} style={{ fontSize: 11, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
                 ))}
               </div>
 
@@ -195,7 +195,7 @@ export default function ContentTab() {
                     {/* Divisor de plano */}
                     {divTier && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 16px', background: PLAN_META[divTier].bg, borderTop: `1px solid ${PLAN_META[divTier].border}`, borderBottom: `1px solid ${PLAN_META[divTier].border}` }}>
-                        <span style={{ fontSize: 10, fontWeight: 700, color: PLAN_META[divTier].color, fontFamily: '"DM Mono", monospace', textTransform: 'uppercase', letterSpacing: 1 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: PLAN_META[divTier].color, fontFamily: '"DM Mono", monospace', textTransform: 'uppercase', letterSpacing: 1 }}>
                           ▸ A partir daqui → Plano {PLAN_META[divTier].label}
                         </span>
                       </div>
@@ -204,7 +204,7 @@ export default function ContentTab() {
                     {/* Linha */}
                     <div
                       onClick={() => setExpanded(isExp ? null : mod.globalIdx)}
-                      style={{ display: 'grid', gridTemplateColumns: '50px 1fr 100px 190px 50px 70px 120px', padding: '11px 16px', borderBottom: isLast && !isExp ? 'none' : '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', alignItems: 'center', background: isExp ? 'rgba(124,58,237,0.05)' : 'transparent', transition: 'background 0.1s' }}
+                      style={{ display: 'grid', gridTemplateColumns: '50px 1fr 100px 190px 50px 70px 120px', minWidth: 920, padding: '12px 16px', borderBottom: isLast && !isExp ? 'none' : '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', alignItems: 'center', background: isExp ? 'rgba(124,58,237,0.05)' : 'transparent', transition: 'background 0.1s' }}
                       onMouseEnter={e => { if (!isExp) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.02)' }}
                       onMouseLeave={e => { if (!isExp) (e.currentTarget as HTMLElement).style.background = 'transparent' }}
                     >
@@ -214,10 +214,10 @@ export default function ContentTab() {
 
                       <span style={{ fontSize: 13, color: hasDb ? '#F8F8FF' : '#6B7280', fontWeight: 500, paddingRight: 10 }}>
                         {mod.title}
-                        {!hasDb && <span style={{ fontSize: 10, color: '#EF4444', marginLeft: 8, fontFamily: '"DM Mono", monospace' }}>sem seed</span>}
+                        {!hasDb && <span style={{ fontSize: 11, color: '#EF4444', marginLeft: 8, fontFamily: '"DM Mono", monospace' }}>sem seed</span>}
                       </span>
 
-                      <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 600, fontFamily: '"DM Mono", monospace', color: sys.color, background: sys.bg, border: `1px solid ${sys.border}`, padding: '2px 7px', borderRadius: 5, whiteSpace: 'nowrap' }}>
+                      <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 600, fontFamily: '"DM Mono", monospace', color: sys.color, background: sys.bg, border: `1px solid ${sys.border}`, padding: '2px 7px', borderRadius: 5, whiteSpace: 'nowrap' }}>
                         {SYSTEM_LABELS[mod.system]}
                       </span>
 
@@ -233,7 +233,7 @@ export default function ContentTab() {
                                 disabled={bPlan || !hasDb}
                                 onClick={() => !active && changeMinPlan(mod, tier)}
                                 style={{
-                                  padding: '2px 8px', borderRadius: 5, fontSize: 10, fontWeight: 700,
+                                  padding: '2px 8px', borderRadius: 5, fontSize: 11, fontWeight: 700,
                                   fontFamily: '"DM Mono", monospace',
                                   cursor: (!hasDb || bPlan || active) ? 'default' : 'pointer',
                                   background: active ? pm.bg : 'transparent',
@@ -248,7 +248,7 @@ export default function ContentTab() {
                           })}
                         </div>
                       ) : (
-                        <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 700, fontFamily: '"DM Mono", monospace', color: plan.color, background: plan.bg, border: `1px solid ${plan.border}`, padding: '2px 9px', borderRadius: 5 }}>
+                        <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, fontFamily: '"DM Mono", monospace', color: plan.color, background: plan.bg, border: `1px solid ${plan.border}`, padding: '2px 9px', borderRadius: 5 }}>
                           {plan.label}
                         </span>
                       )}
@@ -272,7 +272,7 @@ export default function ContentTab() {
                           }}
                         >
                           <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: mod.isPublished ? '#10B981' : '#6B7280', display: 'inline-block' }} />
-                          <span style={{ fontSize: 10, fontWeight: 600, fontFamily: '"Outfit", system-ui, sans-serif', color: mod.isPublished ? '#10B981' : '#6B7280' }}>
+                          <span style={{ fontSize: 11, fontWeight: 600, fontFamily: '"Outfit", system-ui, sans-serif', color: mod.isPublished ? '#10B981' : '#6B7280' }}>
                             {bPub ? '...' : mod.isPublished ? 'Publicado' : 'Rascunho'}
                           </span>
                         </button>
@@ -283,7 +283,7 @@ export default function ContentTab() {
                     {isExp && (
                       <div style={{ padding: '10px 16px 14px 66px', borderBottom: isLast ? 'none' : '1px solid rgba(255,255,255,0.05)', background: 'rgba(124,58,237,0.03)' }}>
                         <p style={{ fontSize: 12, color: '#9CA3AF', margin: '0 0 5px', lineHeight: 1.6 }}>{mod.description}</p>
-                        <span style={{ fontSize: 10, color: '#6B7280', fontFamily: '"DM Mono", monospace' }}>técnica: {mod.technique}</span>
+                        <span style={{ fontSize: 11, color: '#6B7280', fontFamily: '"DM Mono", monospace' }}>técnica: {mod.technique}</span>
                       </div>
                     )}
                   </div>

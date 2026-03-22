@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CURRICULUM } from '@/constants/curriculum'
+import type { Plan } from '@/contexts/AuthContext'
+import { getRequiredPlanForTechnique, hasPlanAccess } from '@/lib/plan-access'
 
 export interface ModuleProgress {
   moduleId: string   // technique string (ex: 'x11'), não UUID
@@ -9,7 +10,7 @@ export interface ModuleProgress {
   sessionsCount: number
 }
 
-export function useProgress(userId: string | undefined) {
+export function useProgress(userId: string | undefined, userPlan: Plan = 'started', isAdmin = false) {
   const [progress, setProgress] = useState<ModuleProgress[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -56,11 +57,13 @@ export function useProgress(userId: string | undefined) {
   }, [userId])
 
   const getModuleStatus = (technique: string): ModuleProgress['status'] => {
+    if (isAdmin) return 'available'
+
     const found = progress.find(p => p.moduleId === technique)
     if (found) return found.status
-    // Sem entrada no banco: módulos gratuitos ficam disponíveis por padrão
-    const def = CURRICULUM.find(m => m.technique === technique)
-    return def?.isFree ? 'available' : 'locked'
+
+    const required = getRequiredPlanForTechnique(technique)
+    return hasPlanAccess(userPlan, required) ? 'available' : 'locked'
   }
 
   return { progress, isLoading, getModuleStatus }

@@ -10,6 +10,7 @@ import { useXP } from '@/hooks/useXP'
 import { useStreak } from '@/hooks/useStreak'
 import { useAchievements } from '@/hooks/useAchievements'
 import { useProgress } from '@/hooks/useProgress'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import AppShell from '@/components/layout/AppShell'
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -19,6 +20,8 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 export default function ProfilePage() {
   const { user, plan, signOut } = useAuth()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const handleSignOut = async () => { await signOut(); navigate('/login') }
   const xp    = useXP(user?.id)
   const streak = useStreak(user?.id)
@@ -46,22 +49,28 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <div style={styles.root}>
+      <div style={{ ...styles.root, paddingBottom: isMobile ? (isNarrow ? 112 : 100) : 56 }}>
         {/* Header */}
-        <div style={styles.header}>
+        <div style={{ ...styles.header, padding: isMobile ? (isNarrow ? '14px 14px' : '16px 16px') : '24px 32px' }}>
           <button onClick={() => navigate('/dashboard')} style={styles.backBtn}>← Início</button>
-          <h1 style={styles.title}>Perfil</h1>
+          <h1 style={{ ...styles.title, fontSize: isMobile ? 22 : 26 }}>Perfil</h1>
         </div>
 
-        <div style={styles.body}>
+        <div style={{ ...styles.body, padding: isMobile ? (isNarrow ? '16px 14px' : '18px 16px') : '28px 32px' }}>
           {/* Avatar + info */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            style={styles.profileCard}
+            style={{
+              ...styles.profileCard,
+              flexWrap: isMobile ? 'wrap' : 'nowrap',
+              alignItems: isMobile ? 'flex-start' : 'center',
+              gap: isMobile ? 12 : 16,
+              padding: isMobile ? '16px 16px' : '20px 24px',
+            }}
           >
             <div style={styles.avatar}>{avatarLetter}</div>
-            <div style={styles.profileInfo}>
+            <div style={{ ...styles.profileInfo, minWidth: 0 }}>
               <div style={styles.email}>{user?.email}</div>
               <div style={styles.planBadge} data-plan={plan}>
                 {plan === 'plus' ? '★ Plus' : plan === 'pro' ? '◈ Pro' : '○ Iniciante'}
@@ -69,10 +78,25 @@ export default function ProfilePage() {
             </div>
             {plan === 'started' && (
               <motion.button
-                style={styles.upgradeBtn}
+                className="upgrade-pulse"
+                style={{
+                  ...styles.upgradeBtn,
+                  width: isMobile ? '100%' : 'auto',
+                  maxWidth: '100%',
+                  marginTop: isMobile ? 4 : 0,
+                  justifyContent: 'center',
+                }}
                 onClick={() => navigate('/upgrade')}
                 whileHover={{ boxShadow: '0 0 20px rgba(124,58,237,0.5)' }}
                 whileTap={{ scale: 0.96 }}
+                animate={{
+                  scale: [1, 1.03, 1],
+                }}
+                transition={{
+                  duration: 2.2,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
               >
                 Upgrade →
               </motion.button>
@@ -86,10 +110,10 @@ export default function ProfilePage() {
             transition={{ delay: 0.08 }}
             style={styles.xpCard}
           >
-            <div style={styles.xpHeader}>
+            <div style={{ ...styles.xpHeader, flexWrap: isMobile ? 'wrap' : 'nowrap', rowGap: 6 }}>
               <span style={styles.xpLevel}>Nv.{xp.level}</span>
               <span style={styles.xpTitle}>{xp.levelTitle}</span>
-              <span style={styles.xpToNext}>
+              <span style={{ ...styles.xpToNext, fontSize: isMobile ? 12 : 11 }}>
                 {xp.xpNeededForNext.toLocaleString('pt-BR')} XP até o próximo nível
               </span>
             </div>
@@ -108,7 +132,7 @@ export default function ProfilePage() {
           </motion.div>
 
           {/* Stats grid */}
-          <div style={styles.statsGrid}>
+          <div style={{ ...styles.statsGrid, gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, 1fr)' }}>
             {stats.map((stat, i) => (
               <motion.div
                 key={stat.label}
@@ -197,7 +221,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: '"Syne", system-ui, sans-serif',
     fontSize: 24, fontWeight: 700, color: '#F8F8FF', margin: 0,
   },
-  body: { padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 560 },
+  body: { padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: 760, margin: '0 auto' },
   profileCard: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.08)',
     borderRadius: 16, padding: '20px 24px',
@@ -211,7 +235,7 @@ const styles: Record<string, React.CSSProperties> = {
     flexShrink: 0,
   },
   profileInfo: { flex: 1 },
-  email: { fontSize: 15, color: '#F8F8FF', fontWeight: 500, marginBottom: 4 },
+  email: { fontSize: 15, color: '#F8F8FF', fontWeight: 500, marginBottom: 4, wordBreak: 'break-word' },
   planBadge: {
     display: 'inline-block', fontSize: 11, fontFamily: '"DM Mono", monospace',
     color: '#9CA3AF', background: 'rgba(255,255,255,0.06)',
@@ -220,9 +244,11 @@ const styles: Record<string, React.CSSProperties> = {
   upgradeBtn: {
     background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
     color: '#F8F8FF', border: 'none', borderRadius: 8,
-    padding: '8px 16px', fontSize: 13, fontWeight: 600,
+    padding: '10px 16px', fontSize: 14, fontWeight: 700,
     fontFamily: '"Outfit", system-ui, sans-serif', cursor: 'pointer',
     whiteSpace: 'nowrap',
+    display: 'inline-flex',
+    alignItems: 'center',
   } as React.CSSProperties,
   xpCard: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.08)',
@@ -249,7 +275,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   xpValues: {
     display: 'flex', justifyContent: 'space-between',
-    fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280',
+    fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280',
   },
   xpMax: { color: '#4B5563' },
   statsGrid: {
@@ -265,9 +291,9 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1,
   },
   statLabel: {
-    fontSize: 11, color: '#9CA3AF', marginTop: 4,
+    fontSize: 12, color: '#9CA3AF', marginTop: 4,
   },
-  statSub: { fontSize: 10, color: '#6B7280' },
+  statSub: { fontSize: 11, color: '#6B7280' },
   achievSection: {
     background: '#12121A', border: '1px solid rgba(255,255,255,0.07)',
     borderRadius: 16, padding: '18px 20px', display: 'flex',

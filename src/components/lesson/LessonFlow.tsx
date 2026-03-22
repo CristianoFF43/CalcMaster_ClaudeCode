@@ -500,7 +500,7 @@ function VocabularyConceptCard({
           {card.icon}
         </div>
         <div>
-          <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 10, color: '#7C3AED', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4 }}>
+          <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#A78BFA', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4 }}>
             Conceito
           </div>
           <div style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 18, fontWeight: 700, color: '#F8F8FF' }}>
@@ -509,7 +509,7 @@ function VocabularyConceptCard({
         </div>
       </div>
 
-      <p style={{ fontSize: 14, color: '#D1D5DB', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-line' }}>
+      <p style={{ fontSize: 15, color: '#E5E7EB', lineHeight: 1.75, margin: 0, whiteSpace: 'pre-line' }}>
         {card.body}
       </p>
 
@@ -517,10 +517,10 @@ function VocabularyConceptCard({
         background: 'rgba(124,58,237,0.07)', border: '1px solid rgba(124,58,237,0.18)',
         borderRadius: 10, padding: '12px 16px',
       }}>
-        <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 10, color: '#7C3AED', letterSpacing: '0.12em', marginBottom: 6 }}>
+        <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#A78BFA', letterSpacing: '0.12em', marginBottom: 6 }}>
           EXEMPLO
         </div>
-        <pre style={{ fontFamily: '"DM Mono", monospace', fontSize: 13, color: '#F8F8FF', margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+        <pre style={{ fontFamily: '"DM Mono", monospace', fontSize: 14, color: '#F8F8FF', margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
           {card.example}
         </pre>
       </div>
@@ -595,9 +595,9 @@ const styles: Record<string, React.CSSProperties> = {
     flexWrap: 'wrap',
   },
   stagePill: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: '"DM Mono", monospace',
-    color: '#4B5563',
+    color: '#9CA3AF',
     background: 'rgba(255,255,255,0.04)',
     border: '1px solid rgba(255,255,255,0.07)',
     borderRadius: 6,
@@ -642,8 +642,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   introLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
     letterSpacing: '0.15em',
     textTransform: 'uppercase',
   },
@@ -680,8 +680,8 @@ const styles: Record<string, React.CSSProperties> = {
     flexShrink: 0,
   } as React.CSSProperties,
   ruleText: {
-    fontSize: 14,
-    color: '#D1D5DB',
+    fontSize: 15,
+    color: '#E5E7EB',
     lineHeight: 1.6,
     flex: 1,
   },
@@ -696,8 +696,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   exampleLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
     letterSpacing: '0.12em',
     textTransform: 'uppercase',
   },
@@ -718,8 +718,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   tipIcon: { fontSize: 14, flexShrink: 0 },
   tipText: {
-    fontSize: 13,
-    color: '#D1D5DB',
+    fontSize: 14,
+    color: '#E5E7EB',
     fontStyle: 'italic',
     lineHeight: 1.5,
   },
@@ -740,8 +740,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   exerciseStageLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
     letterSpacing: '0.1em',
   },
   exerciseProgress: {
@@ -763,7 +763,7 @@ const styles: Record<string, React.CSSProperties> = {
     boxShadow: '0 0 6px rgba(124,58,237,0.6)',
   },
   speedHint: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#F59E0B',
     background: 'rgba(245,158,11,0.08)',
     border: '1px solid rgba(245,158,11,0.2)',
@@ -780,8 +780,8 @@ const styles: Record<string, React.CSSProperties> = {
     marginTop: 4,
   },
   xpLabel: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
     fontFamily: '"DM Mono", monospace',
   },
   xpValue: {

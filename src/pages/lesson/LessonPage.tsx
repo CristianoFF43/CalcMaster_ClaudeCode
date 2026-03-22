@@ -13,12 +13,15 @@ import { CURRICULUM } from '@/constants/curriculum'
 import type { Technique } from '@/types/exercise.types'
 import AppShell from '@/components/layout/AppShell'
 import LessonFlow from '@/components/lesson/LessonFlow'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { getRequiredPlanForTechnique, hasPlanAccess } from '@/lib/plan-access'
 
 export default function LessonPage() {
   const { moduleId, lessonId } = useParams<{ moduleId: string; lessonId: string }>()
-  const { user, plan } = useAuth()
+  const { user, plan, isAdmin } = useAuth()
   const streak = useStreak(user?.id)
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
 
   if (!moduleId || !lessonId || !user) {
     return (
@@ -39,8 +42,9 @@ export default function LessonPage() {
     )
   }
 
-  // Access check
-  if (!module.isFree && plan === 'started') {
+  // Access check por tier: started <= pro <= plus (admin sempre livre)
+  const requiredPlan = getRequiredPlanForTechnique(module.technique)
+  if (!isAdmin && !hasPlanAccess(plan, requiredPlan)) {
     navigate('/upgrade')
     return null
   }
@@ -96,17 +100,17 @@ export default function LessonPage() {
     <AppShell>
       <div style={styles.root}>
         {/* Header */}
-        <div style={styles.header}>
+        <div style={{ ...styles.header, padding: isMobile ? '14px 12px' : '20px 32px', gap: isMobile ? 10 : 16 }}>
           <button onClick={() => navigate(-1)} style={styles.backBtn}>
             ← Voltar
           </button>
           <div style={styles.headerInfo}>
-            <span style={styles.moduleTitle}>{module.title}</span>
-            <span style={styles.lessonLabel}>
+            <span style={{ ...styles.moduleTitle, fontSize: isMobile ? 16 : 17 }}>{module.title}</span>
+            <span style={{ ...styles.lessonLabel, fontSize: isMobile ? 13 : 12 }}>
               Lição {lessonIndex + 1} de {module.stageCount}
             </span>
           </div>
-          <div style={styles.xpReward}>+{module.xpReward} XP</div>
+          <div style={{ ...styles.xpReward, fontSize: isMobile ? 14 : 13 }}>+{module.xpReward} XP</div>
         </div>
 
         <LessonFlow
@@ -146,8 +150,8 @@ const styles: Record<string, React.CSSProperties> = {
   backBtn: {
     background: 'none',
     border: 'none',
-    color: '#6B7280',
-    fontSize: 14,
+    color: '#9CA3AF',
+    fontSize: 15,
     cursor: 'pointer',
     fontFamily: 'inherit',
     padding: '4px 0',
@@ -167,8 +171,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   lessonLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
   },
   xpReward: {
     fontFamily: '"DM Mono", monospace',

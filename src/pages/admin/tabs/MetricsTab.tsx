@@ -170,8 +170,8 @@ export default function MetricsTab() {
           {Object.entries(metrics.xpByReason).map(([reason, total]) => (
             <div key={reason} style={{ marginBottom: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#9CA3AF' }}>{reason}</span>
-                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#F8F8FF' }}>{total.toLocaleString('pt-BR')}</span>
+                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF' }}>{reason}</span>
+                <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF' }}>{total.toLocaleString('pt-BR')}</span>
               </div>
               <div style={{ height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3 }}>
                 <div style={{
@@ -216,7 +216,7 @@ export default function MetricsTab() {
                       padding: '6px 0',
                       textAlign: 'left',
                       fontFamily: '"Outfit", system-ui, sans-serif',
-                      fontSize: 10,
+                      fontSize: 11,
                       color: '#6B7280',
                       textTransform: 'uppercase',
                       letterSpacing: 1,
@@ -227,13 +227,13 @@ export default function MetricsTab() {
               <tbody>
                 {metrics.recentXp.map((x, i) => (
                   <tr key={i} style={{ borderBottom: i < metrics.recentXp.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
-                    <td style={{ padding: '8px 0', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#9CA3AF' }}>
+                    <td style={{ padding: '8px 0', fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF' }}>
                       {x.reason}
                     </td>
                     <td style={{ padding: '8px 0', fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#10B981' }}>
                       +{x.amount}
                     </td>
-                    <td style={{ padding: '8px 0', fontFamily: '"DM Mono", monospace', fontSize: 10, color: '#6B7280' }}>
+                    <td style={{ padding: '8px 0', fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280' }}>
                       {x.created_at ? new Date(x.created_at).toLocaleDateString('pt-BR') : '—'}
                     </td>
                   </tr>

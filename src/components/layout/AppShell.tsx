@@ -26,6 +26,7 @@ export default function AppShell({ children }: AppShellProps) {
   const xp       = useXP(user?.id)
   const navigate = useNavigate()
   const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif' }}>
@@ -105,7 +106,7 @@ export default function AppShell({ children }: AppShellProps) {
       )}
 
       {/* ── Main content ── */}
-      <main style={{ flex: 1, overflow: 'auto', minHeight: '100vh', paddingBottom: isMobile ? 72 : 0 }}>
+      <main style={{ flex: 1, overflow: 'auto', minHeight: '100vh', paddingBottom: isMobile ? (isNarrow ? 112 : 102) : 0 }}>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -118,7 +119,7 @@ export default function AppShell({ children }: AppShellProps) {
 
       {/* ── Bottom nav (mobile only) ── */}
       {isMobile && (
-        <nav style={styles.mobileNav}>
+        <nav style={{ ...styles.mobileNav, minHeight: isNarrow ? 84 : 78 }}>
           {NAV_ITEMS.map(item => (
             <NavLink
               key={item.to}
@@ -128,8 +129,8 @@ export default function AppShell({ children }: AppShellProps) {
                 ...(isActive ? styles.mobileNavItemActive : {}),
               })}
             >
-              <span style={{ fontSize: 22, lineHeight: 1 }}>{item.icon}</span>
-              <span style={{ fontSize: 10, marginTop: 3, lineHeight: 1 }}>{item.label}</span>
+              <span style={{ fontSize: isNarrow ? 25 : 24, lineHeight: 1 }}>{item.icon}</span>
+              <span style={{ fontSize: isNarrow ? 12 : 11.5, marginTop: 4, lineHeight: 1.1, fontWeight: 500 }}>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -201,16 +202,19 @@ const styles: Record<string, React.CSSProperties> = {
   // ── Mobile bottom nav ──
   mobileNav: {
     position: 'fixed', bottom: 0, left: 0, right: 0,
-    background: '#0D0D16',
+    background: 'rgba(13,13,22,0.96)',
     borderTop: '1px solid rgba(255,255,255,0.1)',
     display: 'flex', zIndex: 100,
+    minHeight: 78,
+    backdropFilter: 'blur(8px)',
     paddingBottom: 'env(safe-area-inset-bottom)',
   },
   mobileNavItem: {
     flex: 1, display: 'flex', flexDirection: 'column',
     alignItems: 'center', justifyContent: 'center',
-    padding: '10px 4px', color: '#6B7280',
+    padding: '12px 5px 11px', color: '#9CA3AF',
     textDecoration: 'none', gap: 3,
+    minHeight: 74,
   },
-  mobileNavItemActive: { color: '#A78BFA' },
+  mobileNavItemActive: { color: '#C4B5FD' },
 }

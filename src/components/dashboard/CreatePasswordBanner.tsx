@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import PasswordInput from '@/components/ui/PasswordInput'
 import type { User } from '@supabase/supabase-js'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface Props {
   user: User
@@ -35,6 +36,7 @@ function userHasPassword(user: User): boolean {
 }
 
 export default function CreatePasswordBanner({ user }: Props) {
+  const isMobile = useIsMobile()
   const alreadyHasPassword = userHasPassword(user)
   const alreadyDismissed   = isDismissed(user.id)
 
@@ -91,13 +93,13 @@ export default function CreatePasswordBanner({ user }: Props) {
             </div>
           ) : (
             /* ── Formulário ── */
-            <form onSubmit={handleSubmit} style={s.form}>
-              <div style={s.labelRow}>
-                <span style={s.lockIcon}>🔑</span>
-                <span style={s.label}>Crie uma senha para acessar mais facilmente</span>
-              </div>
+          <form onSubmit={handleSubmit} style={s.form}>
+            <div style={s.labelRow}>
+              <span style={s.lockIcon}>🔑</span>
+              <span style={{ ...s.label, fontSize: isMobile ? 15 : 14 }}>Crie uma senha para acessar mais facilmente</span>
+            </div>
 
-              <div style={s.fields}>
+              <div style={{ ...s.fields, gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)' }}>
                 {/* Email readonly */}
                 <input
                   type="email"
@@ -126,7 +128,7 @@ export default function CreatePasswordBanner({ user }: Props) {
 
               {error && <p style={s.error}>{error}</p>}
 
-              <div style={s.actions}>
+              <div style={{ ...s.actions, flexWrap: isMobile ? 'wrap' : 'nowrap', gap: isMobile ? 10 : 16 }}>
                 <button
                   type="submit"
                   disabled={saving || !password || !confirm}
@@ -138,7 +140,7 @@ export default function CreatePasswordBanner({ user }: Props) {
                 >
                   {saving ? 'Salvando...' : 'Criar senha'}
                 </button>
-                <button type="button" onClick={dismiss} style={s.skipBtn}>
+                <button type="button" onClick={dismiss} style={{ ...s.skipBtn, fontSize: isMobile ? 13 : 12 }}>
                   Agora não
                 </button>
               </div>

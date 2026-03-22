@@ -337,8 +337,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   stepsLabel: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
     letterSpacing: '0.1em',
     marginBottom: 10,
     textTransform: 'uppercase',
@@ -365,15 +365,15 @@ const styles: Record<string, React.CSSProperties> = {
   },
   stepPos: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 10,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
     minWidth: 36,
     flexShrink: 0,
   },
   stepExpl: {
     flex: 1,
-    fontSize: 12,
-    color: '#9CA3AF',
+    fontSize: 13,
+    color: '#D1D5DB',
     lineHeight: 1.4,
   },
   stepDoneIcon: {
@@ -385,8 +385,8 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
   } as React.CSSProperties,
   stepActiveIndicator: {
-    fontSize: 10,
-    color: '#7C3AED',
+    fontSize: 12,
+    color: '#A78BFA',
     flexShrink: 0,
   },
   carryInfo: {
@@ -396,13 +396,13 @@ const styles: Record<string, React.CSSProperties> = {
     flexWrap: 'wrap',
   },
   carryLabel: {
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 12,
+    color: '#9CA3AF',
     fontFamily: '"DM Mono", monospace',
   },
   carryBadge: {
     fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
+    fontSize: 12,
     color: '#F59E0B',
     background: 'rgba(245,158,11,0.12)',
     border: '1px solid rgba(245,158,11,0.2)',
@@ -446,8 +446,8 @@ const styles: Record<string, React.CSSProperties> = {
     transition: 'all 0.15s',
   },
   showAnswer: {
-    fontSize: 13,
-    color: '#9CA3AF',
+    fontSize: 14,
+    color: '#D1D5DB',
     textAlign: 'center',
     padding: '8px 0',
   },
