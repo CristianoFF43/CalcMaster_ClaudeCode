@@ -52,7 +52,7 @@ export default function UsersTab() {
       .from('profiles')
       .select('id, email, display_name, plan, xp_total, level, streak_current, created_at')
       .order('created_at', { ascending: false })
-      .limit(200)
+      .limit(500)
     setUsers((data as UserRow[]) ?? [])
     setLoading(false)
   }

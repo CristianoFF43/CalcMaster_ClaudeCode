@@ -69,9 +69,15 @@ export default function AppShell({ children }: AppShellProps) {
                   ...(isActive ? styles.navItemActive : {}),
                 })}
               >
-                <span style={styles.navIcon}>{item.icon}</span>
-                <span style={styles.navLabel}>{item.label}</span>
-                <motion.div style={styles.navActiveBar} layoutId="nav-active" />
+                {({ isActive }) => (
+                  <>
+                    <span style={styles.navIcon}>{item.icon}</span>
+                    <span style={styles.navLabel}>{item.label}</span>
+                    {isActive && (
+                      <motion.div style={styles.navActiveBar} layoutId="nav-active" />
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
