@@ -14,36 +14,59 @@ export default function AuthCallback() {
   useEffect(() => {
     let done = false
 
-    async function handleSession(session: import('@supabase/supabase-js').Session | null) {
-      if (done || !session) return
-      done = true
-      // Onboarding não existe ainda — sempre vai para dashboard
-      navigate('/dashboard', { replace: true })
+    async function exchange() {
+      // PKCE flow: Supabase redireciona com ?code=... na URL
+      const params = new URLSearchParams(window.location.search)
+      const code = params.get('code')
+
+      if (code) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+        if (!error && data.session && !done) {
+          done = true
+          navigate('/dashboard', { replace: true })
+          return
+        }
+        if (error && !done) {
+          done = true
+          setError('Link inválido ou expirado. Solicite um novo.')
+          return
+        }
+      }
+
+      // Fallback: implicit flow (hash fragment) ou sessão já existente
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session && !done) {
+        done = true
+        navigate('/dashboard', { replace: true })
+        return
+      }
+
+      // Ouve SIGNED_IN como último recurso
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        (_event, s) => {
+          if (s && !done) {
+            done = true
+            subscription.unsubscribe()
+            navigate('/dashboard', { replace: true })
+          }
+        }
+      )
+
+      // Timeout de segurança
+      const timeout = setTimeout(() => {
+        if (!done) {
+          done = true
+          setError('Tempo esgotado. O link pode ter expirado. Solicite um novo.')
+        }
+      }, 10000)
+
+      return () => {
+        subscription.unsubscribe()
+        clearTimeout(timeout)
+      }
     }
 
-    // 1) Tenta pegar a sessão imediatamente (força a troca do code PKCE na URL)
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        handleSession(session)
-      }
-    })
-
-    // 2) Escuta o evento SIGNED_IN como fallback (cobre a troca assíncrona)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session) handleSession(session)
-      }
-    )
-
-    // Timeout de segurança — se não autenticar em 10s, mostra erro
-    const timeout = setTimeout(() => {
-      if (!done) setError('Tempo esgotado. O link pode ter expirado. Solicite um novo.')
-    }, 10000)
-
-    return () => {
-      subscription.unsubscribe()
-      clearTimeout(timeout)
-    }
+    exchange()
   }, [navigate])
 
   if (error) {
