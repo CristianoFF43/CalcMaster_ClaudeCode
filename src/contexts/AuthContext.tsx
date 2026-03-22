@@ -62,20 +62,22 @@ async function checkIsAdmin(userId: string): Promise<boolean> {
   if (getCachedAdmin(userId)) return true
 
   const result = await withTimeout(
-    supabase.rpc('is_admin', { uid: userId })
-      .then(({ data, error }) => {
+    (async () => {
+      try {
+        const { data, error } = await (supabase as any).rpc('is_admin', { uid: userId })
         if (!error && data === true) return true
         // Fallback: query direta
-        return supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', userId)
-          .eq('role', 'admin')
-          .maybeSingle()
-          .then(({ data: fb }) => fb?.role === 'admin')
-          .catch(() => false)
-      })
-      .catch(() => false),
+        try {
+          const { data: fb } = await (supabase as any)
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', userId)
+            .eq('role', 'admin')
+            .maybeSingle()
+          return fb?.role === 'admin'
+        } catch { return false }
+      } catch { return false }
+    })(),
     6000,
     false,
   )
@@ -88,13 +90,16 @@ async function checkIsAdmin(userId: string): Promise<boolean> {
 // ── Busca plano do perfil ────────────────────────────────────
 async function fetchPlan(userId: string): Promise<Plan> {
   return withTimeout(
-    supabase
-      .from('profiles')
-      .select('plan')
-      .eq('id', userId)
-      .maybeSingle()
-      .then(({ data }) => ((data as any)?.plan ?? 'started') as Plan)
-      .catch(() => 'started' as Plan),
+    (async () => {
+      try {
+        const { data } = await (supabase as any)
+          .from('profiles')
+          .select('plan')
+          .eq('id', userId)
+          .maybeSingle()
+        return ((data as any)?.plan ?? 'started') as Plan
+      } catch { return 'started' as Plan }
+    })(),
     5000,
     'started' as Plan,
   )

@@ -23,7 +23,7 @@ const NAV_ITEMS = [
 export default function AdminPage() {
   const navigate  = useNavigate()
   const location  = useLocation()
-  const { signOut, user } = useAuth()
+  const { signOut } = useAuth()
 
   const handleSignOut = async () => { await signOut(); navigate('/login') }
 
