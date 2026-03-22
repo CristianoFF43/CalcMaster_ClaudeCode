@@ -3,6 +3,170 @@
 
 ---
 
+## ESTADO ATUAL DO PROJETO
+> Última atualização: 2026-03-22
+
+### Deploy & Infraestrutura
+- **Repositório GitHub:** `https://github.com/CristianoFF43/CalcMaster_ClaudeCode` (branch `main`)
+- **URL de produção:** `https://calc-master-claude-code.vercel.app`
+- **Deploy:** automático via Vercel a cada `git push` para `main`
+- **Supabase projeto externo:** configurado com variáveis de ambiente na Vercel
+- **Vercel Analytics:** instalado (`@vercel/analytics/react`)
+
+### Autenticação
+- **Magic Link (PKCE):** funcionando — `flowType: 'pkce'` explícito no cliente Supabase
+- **E-mail + senha:** funcionando (login e cadastro)
+- **Redefinição de senha:** implementada (`/forgot-password` + `/auth/reset-password`)
+- **AuthCallback:** corrigido — usa `exchangeCodeForSession(code)` explícito
+- **SMTP:** Resend configurado no Supabase (domínio `mulhersobera.site`, porta 587)
+- **Templates de e-mail personalizados:** magic-link e password-reset criados em `supabase/email-templates/`
+
+### Supabase — Configurações feitas
+- Site URL: `https://calc-master-claude-code.vercel.app`
+- Redirect URLs configuradas:
+  - `https://calc-master-claude-code.vercel.app`
+  - `https://calc-master-claude-code.vercel.app/**`
+  - `https://calc-master-claude-code.vercel.app/auth/reset-password`
+
+### Sistema de Planos
+| Plano | Código | Descrição |
+|-------|--------|-----------|
+| Gratuito | `started` | Acesso aos módulos gratuitos |
+| Pro | `pro` | Acesso premium intermediário |
+| Plus | `plus` | Acesso total a todos os módulos |
+
+- Plano padrão ao criar conta: `started`
+- Promoção de plano: feita pelo admin no painel ou via webhook de pagamento
+
+### Funcionalidades Implementadas ✅
+
+#### App Shell & Navegação
+- Sidebar desktop com logo, barra de XP, nav links, streak widget, botão sair
+- Bottom navigation bar no mobile (hook `useIsMobile` com `window.matchMedia`)
+- Barra lateral ativa na nav corrigida (só renderiza no item ativo via `layoutId`)
+
+#### Páginas públicas
+- `LandingPage` — responsiva (mobile + desktop)
+- `MagicLinkPage` (/login) — e-mail+senha e magic link, link "Esqueci minha senha"
+- `ForgotPasswordPage` (/forgot-password) — envia e-mail de reset
+- `ResetPasswordPage` (/auth/reset-password) — nova senha com indicador de força (PKCE)
+- `AuthCallback` (/auth/callback) — troca de código PKCE para sessão
+
+#### Páginas protegidas
+- `Dashboard` — responsivo, stats de XP/streak/progresso
+- `SkillTreePage` — mapa de módulos
+- `LessonPage` — lições com exercícios gerados dinamicamente
+- `ChallengePage` — desafios de velocidade
+- `ReviewPage` — revisão por espaçamento
+- `AchievementsPage` — conquistas desbloqueadas
+- `ProfilePage` — perfil do usuário
+- `PaywallPage` — upgrade de plano
+
+#### Painel Admin (`/admin/*`)
+- Requer role `admin` na tabela `user_roles`
+- Tabs: Usuários, Acessos, Conteúdo, Planos, Métricas, Auditoria
+- Botão "← Dashboard" para voltar
+- UsersTab: lista usuários com status (Ativo/Gratuito), ações de promoção/exclusão/magic link
+- AcessosTab: entitlements com fonte de acesso e status derivados do plano quando sem entitlement
+
+#### Gamificação
+- XP, níveis, streak, multiplicadores de streak
+- Conquistas com desbloqueio automático
+- `completeLessonProgress`: salva progresso no Supabase com validação de UUID
+- Erros de escrita agora visíveis via `console.error`
+
+### Problemas Conhecidos & Pendências ⚠️
+
+#### SQL pendente de execução no Supabase
+Execute estes SQLs no **Supabase → SQL Editor** para corrigir problemas ativos:
+
+```sql
+-- 1. Permite admin ver todos os perfis (fix painel admin não mostrando usuários)
+CREATE POLICY "profiles_select_admin" ON public.profiles
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.user_roles ur
+            WHERE ur.user_id = auth.uid() AND ur.role = 'admin')
+  );
+
+CREATE POLICY "profiles_all_admin" ON public.profiles
+  FOR ALL USING (
+    EXISTS (SELECT 1 FROM public.user_roles ur
+            WHERE ur.user_id = auth.uid() AND ur.role = 'admin')
+  );
+
+-- 2. Permite usuário autenticado ler UUID de módulos (fix progresso não salvando)
+CREATE POLICY "modules_select_id_authenticated" ON public.modules
+  FOR SELECT USING (auth.uid() IS NOT NULL);
+
+-- 3. Inserir perfil de usuário que não aparece (substituir e-mail conforme necessário)
+INSERT INTO public.profiles (id, email, display_name, plan)
+SELECT id, email, split_part(email, '@', 1), 'started'
+FROM auth.users
+WHERE email = 'sabordalmaa@gmail.com'
+ON CONFLICT (id) DO NOTHING;
+```
+
+#### Outros pendentes
+- Sessões antigas (login antes do fix do AuthCallback) podem ter tokens não persistidos — usuário precisa fazer login novamente
+- Módulos no banco precisam ter `technique` e `order_index` preenchidos para o UUID ser encontrado pelo `LessonPage`
+- ContentTab no Admin mostra módulos "sem seed" se o seed de curriculum não foi executado
+
+### Arquivos Importantes
+
+```
+src/
+├── App.tsx                          — rotas (inclui /forgot-password, /auth/reset-password)
+├── lib/
+│   ├── supabase.ts                  — cliente Supabase (flowType: pkce)
+│   └── gamification.ts             — XP, streak, conquistas, completeLessonProgress
+├── contexts/AuthContext.tsx         — sessão, plano, isAdmin, cache de admin
+├── hooks/
+│   ├── useAuth.ts
+│   ├── useIsMobile.ts              — breakpoint 768px via matchMedia
+│   ├── useStreak.ts
+│   ├── useXP.ts
+│   └── useProgress.ts
+├── components/layout/
+│   ├── AppShell.tsx                — sidebar desktop + bottom nav mobile
+│   └── ProtectedRoute.tsx
+├── pages/
+│   ├── auth/
+│   │   ├── MagicLinkPage.tsx
+│   │   ├── AuthCallback.tsx        — PKCE exchangeCodeForSession
+│   │   ├── ForgotPasswordPage.tsx
+│   │   └── ResetPasswordPage.tsx
+│   ├── dashboard/Dashboard.tsx
+│   ├── lesson/LessonPage.tsx       — busca UUID do módulo, valida antes de salvar
+│   └── admin/
+│       ├── AdminPage.tsx
+│       └── tabs/ (UsersTab, AcessosTab, ContentTab, MetricsTab, AuditTab, PlanosTab)
+supabase/
+├── migrations/
+│   ├── 001_initial.sql             — schema + trigger handle_new_user
+│   ├── 003_plans.sql
+│   ├── 004_webhook.sql
+│   └── 005_user_roles_rls.sql
+├── policies/rls.sql
+├── seed/
+│   ├── curriculum.sql
+│   └── achievements.sql
+└── email-templates/
+    ├── magic-link.html
+    └── password-reset.html
+vercel.json                         — rewrite SPA (/* → /index.html)
+```
+
+### Próximos Passos Planejados
+- [ ] Executar SQLs pendentes no Supabase (ver seção acima)
+- [ ] Testar fluxo completo de magic link após fix do AuthCallback
+- [ ] Testar salvamento de progresso após fix de UUID + RLS
+- [ ] Implementar onboarding de novos usuários
+- [ ] Speed challenge funcional
+- [ ] Integração de webhook de pagamento (Cakto/Hotmart/Kiwify)
+- [ ] Página de termos de uso e política de privacidade
+
+---
+
 ## O QUE É ESTE PROJETO
 
 CalcMaster é uma plataforma web gamificada que ensina o Método Trachtenberg e a Matemática Védica por meio de micro-lições progressivas, prática adaptativa e mecânicas de engajamento inspiradas no Duolingo.
