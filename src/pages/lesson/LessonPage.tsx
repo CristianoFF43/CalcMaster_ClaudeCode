@@ -1,0 +1,164 @@
+// ============================================================
+// CalcMaster — LessonPage
+// Wrapper de rota para o LessonFlow
+// Acessa moduleId e lessonId da URL, verifica acesso (free/premium)
+// ============================================================
+
+import { useParams, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+import { useStreak } from '@/hooks/useStreak'
+import { completeLessonProgress } from '@/lib/gamification'
+import { supabase } from '@/lib/supabase'
+import { CURRICULUM } from '@/constants/curriculum'
+import type { Technique } from '@/types/exercise.types'
+import AppShell from '@/components/layout/AppShell'
+import LessonFlow from '@/components/lesson/LessonFlow'
+
+export default function LessonPage() {
+  const { moduleId, lessonId } = useParams<{ moduleId: string; lessonId: string }>()
+  const { user, plan } = useAuth()
+  const streak = useStreak(user?.id)
+  const navigate = useNavigate()
+
+  if (!moduleId || !lessonId || !user) {
+    return (
+      <AppShell>
+        <div style={styles.error}>Lição não encontrada.</div>
+      </AppShell>
+    )
+  }
+
+  // Busca módulo pelo technique (string na URL), não por índice numérico
+  const module = CURRICULUM.find(m => m.technique === moduleId)
+
+  if (!module) {
+    return (
+      <AppShell>
+        <div style={styles.error}>Módulo não encontrado: "{moduleId}"</div>
+      </AppShell>
+    )
+  }
+
+  // Access check
+  if (!module.isFree && plan === 'started') {
+    navigate('/upgrade')
+    return null
+  }
+
+  const lessonIndex = parseInt(lessonId, 10)
+  const multiplierMap: Record<string, number> = {
+    x11: 11, x12: 12, x6: 6, x7: 7,
+    x5: 5, x9: 9, x8: 8, x4: 4, x3: 3,
+  }
+  const operandB = multiplierMap[module.technique] ?? 0
+
+  const handleComplete = async ({ accuracy }: { totalXP: number; accuracy: number }) => {
+    if (!user) return
+    // Fetch actual module UUID from DB by technique + orderIndex
+    const { data: dbModule } = await (supabase as any)
+      .from('modules')
+      .select('id')
+      .eq('technique', module.technique)
+      .eq('order_index', module.orderIndex)
+      .single() as { data: { id: string } | null }
+
+    const moduleUUID  = dbModule?.id ?? module.technique
+    const lessonIdStr = `${module.technique}_lesson_${lessonIndex}`
+
+    await completeLessonProgress(user.id, lessonIdStr, moduleUUID, accuracy)
+    navigate('/skill-tree')
+  }
+
+  return (
+    <AppShell>
+      <div style={styles.root}>
+        {/* Header */}
+        <div style={styles.header}>
+          <button onClick={() => navigate(-1)} style={styles.backBtn}>
+            ← Voltar
+          </button>
+          <div style={styles.headerInfo}>
+            <span style={styles.moduleTitle}>{module.title}</span>
+            <span style={styles.lessonLabel}>
+              Lição {lessonIndex + 1} de {module.stageCount}
+            </span>
+          </div>
+          <div style={styles.xpReward}>+{module.xpReward} XP</div>
+        </div>
+
+        <LessonFlow
+          moduleId={moduleId}
+          lessonId={lessonId}
+          technique={module.technique as Technique}
+          multiplier={operandB}
+          stageCount={module.stageCount}
+          isFreeLesson={module.isFree}
+          userId={user.id}
+          streakMultiplier={streak.multiplier}
+          onComplete={handleComplete}
+        />
+      </div>
+    </AppShell>
+  )
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  root: {
+    minHeight: '100vh',
+    background: '#0A0A0F',
+    color: '#F8F8FF',
+    fontFamily: '"Outfit", system-ui, sans-serif',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 16,
+    padding: '20px 32px',
+    borderBottom: '1px solid rgba(255,255,255,0.06)',
+    background: '#0D0D16',
+    flexShrink: 0,
+  },
+  backBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#6B7280',
+    fontSize: 14,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    padding: '4px 0',
+    transition: 'color 0.15s',
+  },
+  headerInfo: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+  },
+  moduleTitle: {
+    fontFamily: '"Syne", system-ui, sans-serif',
+    fontSize: 17,
+    fontWeight: 700,
+    color: '#F8F8FF',
+  },
+  lessonLabel: {
+    fontFamily: '"DM Mono", monospace',
+    fontSize: 11,
+    color: '#6B7280',
+  },
+  xpReward: {
+    fontFamily: '"DM Mono", monospace',
+    fontSize: 13,
+    color: '#7C3AED',
+    background: 'rgba(124,58,237,0.1)',
+    border: '1px solid rgba(124,58,237,0.2)',
+    borderRadius: 6,
+    padding: '4px 10px',
+  },
+  error: {
+    padding: 32,
+    color: '#EF4444',
+    fontFamily: '"Outfit", system-ui, sans-serif',
+  },
+}

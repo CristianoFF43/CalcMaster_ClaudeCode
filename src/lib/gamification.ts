@@ -1,0 +1,310 @@
+// ============================================================
+// CalcMaster — Lógica de Gamificação
+// XP, streak, conquistas, níveis — toda lógica aqui, UI separada
+// ============================================================
+
+import { supabase } from '@/lib/supabase'
+import { XP_RULES, getStreakMultiplier, getLevelFromXP } from '@/constants/xp-rules'
+import { checkAchievementUnlock } from '@/constants/achievements'
+import type { XPGainEvent } from '@/types/gamification.types'
+
+interface AchievementRow {
+  id: string
+  rule_type: string
+  rule_value: number
+}
+
+interface MasteryCheckRow {
+  accuracy: number | null
+  is_mixed_session: boolean
+  created_at: string
+}
+
+// ─── XP ─────────────────────────────────────────────────────
+
+export async function awardXP(
+  userId: string,
+  reason: keyof typeof XP_RULES,
+  referenceId?: string,
+  bonusReason?: keyof typeof XP_RULES
+): Promise<XPGainEvent> {
+  const baseAmount  = XP_RULES[reason]
+  const bonusAmount = bonusReason ? XP_RULES[bonusReason] : 0
+  const totalAmount = baseAmount + bonusAmount
+
+  // Verifica streak para multiplicador
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('xp_total, level, streak_current')
+    .eq('id', userId)
+    .single()
+
+  const multiplier = reason === 'streak_daily'
+    ? getStreakMultiplier(profile?.streak_current ?? 0)
+    : 1
+
+  const finalAmount = Math.round(totalAmount * multiplier)
+
+  // Insere transação
+  await (supabase as any).from('xp_transactions').insert({
+    user_id: userId,
+    amount: finalAmount,
+    reason,
+    reference_id: referenceId ?? null,
+  })
+
+  // Atualiza xp_total e level no profile
+  const newXP    = (profile?.xp_total ?? 0) + finalAmount
+  const newLevel = getLevelFromXP(newXP).level
+
+  await supabase
+    .from('profiles')
+    .update({ xp_total: newXP, level: newLevel })
+    .eq('id', userId)
+
+  return {
+    amount: finalAmount,
+    reason,
+    bonusAmount: bonusAmount > 0 ? Math.round(bonusAmount * multiplier) : undefined,
+    bonusReason,
+  }
+}
+
+// ─── Streak ─────────────────────────────────────────────────
+
+export async function updateStreak(userId: string): Promise<{
+  streakCurrent: number
+  streakMax: number
+  wasExtended: boolean
+  wasBroken: boolean
+}> {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('streak_current, streak_max, last_activity_date, streak_freeze_count')
+    .eq('id', userId)
+    .single()
+
+  if (!profile) throw new Error('Profile não encontrado')
+
+  const today      = new Date().toISOString().split('T')[0]
+  const lastDate   = profile.last_activity_date
+  const yesterday  = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+
+  let streakCurrent = profile.streak_current
+  let streakMax     = profile.streak_max
+  let wasExtended   = false
+  let wasBroken     = false
+
+  if (lastDate === today) {
+    // Já praticou hoje — sem mudança
+    return { streakCurrent, streakMax, wasExtended: false, wasBroken: false }
+  }
+
+  if (lastDate === yesterday) {
+    // Praticou ontem — estende streak
+    streakCurrent += 1
+    wasExtended = true
+  } else if (lastDate === null) {
+    // Primeiro acesso
+    streakCurrent = 1
+    wasExtended = true
+  } else {
+    // Verificar streak freeze
+    if (profile.streak_freeze_count > 0) {
+      // Usa um freeze — preserva streak
+      streakCurrent += 1
+      wasExtended = true
+      await supabase
+        .from('profiles')
+        .update({ streak_freeze_count: profile.streak_freeze_count - 1 })
+        .eq('id', userId)
+    } else {
+      // Streak quebrado
+      streakCurrent = 1
+      wasBroken = true
+    }
+  }
+
+  streakMax = Math.max(streakMax, streakCurrent)
+
+  await supabase
+    .from('profiles')
+    .update({
+      streak_current: streakCurrent,
+      streak_max: streakMax,
+      last_activity_date: today,
+    })
+    .eq('id', userId)
+
+  return { streakCurrent, streakMax, wasExtended, wasBroken }
+}
+
+// ─── Conquistas ─────────────────────────────────────────────
+
+export async function checkAndUnlockAchievements(userId: string): Promise<string[]> {
+  // Busca conquistas disponíveis e já desbloqueadas
+  const [achievementsRes, unlockedRes, profileRes, progressRes] = await Promise.all([
+    supabase.from('achievements').select('*').eq('is_active', true),
+    supabase.from('user_achievements').select('achievement_id').eq('user_id', userId),
+    supabase.from('profiles').select('xp_total, streak_current').eq('id', userId).single(),
+    supabase.from('user_progress').select('status, module_id').eq('user_id', userId),
+  ])
+
+  const achievements    = (achievementsRes.data ?? []) as AchievementRow[]
+  const unlocked        = new Set((unlockedRes.data ?? []).map(u => u.achievement_id))
+  const profile         = profileRes.data
+  const progress        = progressRes.data ?? []
+
+  const lessonsComplete     = progress.filter(p => p.status === 'completed' || p.status === 'mastered').length
+  const modulesMastered     = progress.filter(p => p.status === 'mastered').length
+  const phasesComplete      = 0 // simplificado — calcular por fase se necessário
+
+  const userStats = {
+    lessonsComplete,
+    streakDays:           profile?.streak_current ?? 0,
+    moduleMastered:       modulesMastered,
+    systemsStarted:       2, // simplificado
+    speedChallenges:      0, // a ser implementado
+    personalBests:        0,
+    perfectLessonsStreak: 0,
+    xpTotal:              profile?.xp_total ?? 0,
+    phasesComplete,
+  }
+
+  const newlyUnlocked: string[] = []
+
+  for (const ach of achievements) {
+    if (unlocked.has(ach.id)) continue
+
+    if (checkAchievementUnlock(ach.rule_type, ach.rule_value, userStats)) {
+      // Desbloqueia
+      const { error } = await supabase.from('user_achievements').insert({
+        user_id: userId,
+        achievement_id: ach.id,
+      })
+
+      if (!error) {
+        newlyUnlocked.push(ach.id)
+        // Concede XP pela conquista
+        await awardXP(userId, 'achievement_unlock', ach.id)
+      }
+    }
+  }
+
+  return newlyUnlocked
+}
+
+// ─── Maestria ───────────────────────────────────────────────
+
+export interface MasteryStatus {
+  accuracy: number
+  sessions: number
+  hasMixedSession: boolean
+  retentionGapOk: boolean
+  isPassed: boolean
+}
+
+export async function checkMastery(
+  userId: string,
+  moduleId: string
+): Promise<MasteryStatus> {
+  const { data: checksRaw } = await supabase
+    .from('mastery_checks')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('module_id', moduleId)
+    .order('created_at', { ascending: false })
+    .limit(10)
+  const checks = (checksRaw ?? []) as MasteryCheckRow[]
+
+  if (checks.length === 0) {
+    return { accuracy: 0, sessions: 0, hasMixedSession: false, retentionGapOk: false, isPassed: false }
+  }
+
+  const recentAccuracies = checks.slice(0, 5).map(c => c.accuracy ?? 0)
+  const avgAccuracy      = recentAccuracies.reduce((a, b) => a + b, 0) / recentAccuracies.length
+  const sessions         = checks.length
+  const hasMixedSession  = checks.some(c => c.is_mixed_session)
+
+  // Verifica gap de retenção (7 dias)
+  const oldestCheck    = checks[checks.length - 1]
+  const newestCheck    = checks[0]
+  const gapMs          = new Date(newestCheck.created_at).getTime() - new Date(oldestCheck.created_at).getTime()
+  const retentionGapOk = gapMs >= 7 * 24 * 60 * 60 * 1000
+
+  // Todos os 5 critérios
+  const isPassed = (
+    avgAccuracy >= 90 &&
+    sessions >= 3 &&
+    hasMixedSession &&
+    retentionGapOk
+  )
+
+  return { accuracy: avgAccuracy, sessions, hasMixedSession, retentionGapOk, isPassed }
+}
+
+// ─── Progresso de Lição ─────────────────────────────────────
+
+export async function completeLessonProgress(
+  userId: string,
+  _lessonId: string,
+  moduleId: string,
+  accuracy: number,
+  timeSeconds?: number
+): Promise<{ xpGained: number; newAchievements: string[] }> {
+  // Busca registro existente por (user_id, module_id) — sem lesson_id sintético
+  const { data: existing } = await supabase
+    .from('user_progress')
+    .select('id, sessions_count, accuracy')
+    .eq('user_id', userId)
+    .eq('module_id', moduleId)
+    .maybeSingle()
+
+  const newStatus    = accuracy >= 80 ? 'completed' : 'in_progress'
+  const bestAccuracy = Math.max((existing?.accuracy as number) ?? 0, accuracy)
+  const sessions     = ((existing?.sessions_count as number) ?? 0) + 1
+  const now          = new Date().toISOString()
+
+  if (existing) {
+    await supabase.from('user_progress').update({
+      status:          newStatus,
+      accuracy:        bestAccuracy,
+      sessions_count:  sessions,
+      best_time:       timeSeconds ?? null,
+      last_session_at: now,
+      ...(newStatus === 'completed' ? { completed_at: now } : {}),
+    }).eq('id', (existing as { id: string }).id)
+  } else {
+    await (supabase as any).from('user_progress').insert({
+      user_id:         userId,
+      module_id:       moduleId,
+      status:          newStatus,
+      accuracy,
+      sessions_count:  1,
+      best_time:       timeSeconds ?? null,
+      last_session_at: now,
+      ...(newStatus === 'completed' ? { completed_at: now } : {}),
+    })
+  }
+
+  // XP base da lição
+  const xpEvent = await awardXP(userId, 'lesson_complete', moduleId,
+    accuracy === 100 ? 'perfect_score' : undefined
+  )
+
+  // Atualiza streak
+  await updateStreak(userId)
+
+  // Verifica conquistas
+  const newAchievements = await checkAndUnlockAchievements(userId)
+
+  // Notifica os hooks para re-buscar dados atualizados
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('calcmaster:refresh'))
+  }
+
+  return {
+    xpGained: xpEvent.amount,
+    newAchievements,
+  }
+}

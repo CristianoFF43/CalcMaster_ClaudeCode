@@ -1,0 +1,323 @@
+// ============================================================
+// CalcMaster — Admin: Acessos Tab
+// Visão unificada: todos os usuários + seus acessos/entitlements
+// O admin pode conceder ou revogar acesso a qualquer usuário
+// ============================================================
+
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+
+type PlanTier = 'started' | 'pro' | 'plus'
+
+interface ProfileRow {
+  id: string
+  email: string
+  display_name: string | null
+  plan: PlanTier
+  created_at: string
+}
+
+interface EntitlementRow {
+  id: string
+  user_id: string | null
+  email: string
+  provider: string
+  plan_id: string | null
+  status: string
+  starts_at: string | null
+  ends_at: string | null
+  created_at: string
+}
+
+// Visão unificada: perfil + entitlement associado (se houver)
+interface AccessRow {
+  userId: string
+  email: string
+  displayName: string | null
+  plan: PlanTier
+  since: string
+  entitlement: EntitlementRow | null
+}
+
+const PLAN_CFG: Record<PlanTier, { label: string; color: string; bg: string; border: string }> = {
+  started: { label: 'Started', color: '#9CA3AF', bg: 'rgba(107,114,128,0.15)', border: 'rgba(107,114,128,0.35)' },
+  pro:     { label: 'Pro',     color: '#A78BFA', bg: 'rgba(124,58,237,0.15)',  border: 'rgba(124,58,237,0.35)'  },
+  plus:    { label: 'Plus',    color: '#F59E0B', bg: 'rgba(245,158,11,0.15)',  border: 'rgba(245,158,11,0.35)'  },
+}
+
+const PROVIDER_LABELS: Record<string, string> = {
+  cakto: 'Cakto', hotmart: 'Hotmart', kiwify: 'Kiwify',
+  ticto: 'Ticto', stripe: 'Stripe', manual: 'Manual',
+}
+
+function fmtDate(iso: string | null) {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`
+}
+
+export default function AcessosTab() {
+  const [rows, setRows]         = useState<AccessRow[]>([])
+  const [loading, setLoading]   = useState(true)
+  const [search, setSearch]     = useState('')
+  const [filter, setFilter]     = useState<string>('all')
+  const [busy, setBusy]         = useState<string | null>(null)
+
+  // Modal de concessão manual
+  const [grantTarget, setGrantTarget] = useState<AccessRow | null>(null)
+  const [grantPlan, setGrantPlan]     = useState<PlanTier>('pro')
+
+  async function fetchAll() {
+    setLoading(true)
+    const [profRes, entRes] = await Promise.all([
+      (supabase as any).from('profiles').select('id, email, display_name, plan, created_at').order('created_at', { ascending: false }).limit(300),
+      (supabase as any).from('entitlements').select('id, user_id, email, provider, plan_id, status, starts_at, ends_at, created_at').limit(500),
+    ])
+
+    const profiles = (profRes.data as ProfileRow[]) ?? []
+    const entitlements = (entRes.data as EntitlementRow[]) ?? []
+
+    // Cria mapa email→entitlement e userId→entitlement
+    const entByUserId = new Map<string, EntitlementRow>()
+    const entByEmail  = new Map<string, EntitlementRow>()
+    entitlements.forEach(e => {
+      if (e.user_id) entByUserId.set(e.user_id, e)
+      entByEmail.set(e.email.toLowerCase(), e)
+    })
+
+    const unified: AccessRow[] = profiles.map(p => ({
+      userId:      p.id,
+      email:       p.email,
+      displayName: p.display_name,
+      plan:        p.plan,
+      since:       p.created_at,
+      entitlement: entByUserId.get(p.id) ?? entByEmail.get(p.email.toLowerCase()) ?? null,
+    }))
+
+    setRows(unified)
+    setLoading(false)
+  }
+
+  useEffect(() => { fetchAll() }, [])
+
+  // Conceder acesso manualmente (cria entitlement "manual" e atualiza plano)
+  async function grantAccess(row: AccessRow, plan: PlanTier) {
+    setBusy(row.userId)
+
+    // Atualiza plano no perfil
+    await (supabase as any).from('profiles').update({ plan }).eq('id', row.userId)
+
+    // Cria ou atualiza entitlement manual
+    if (row.entitlement) {
+      await (supabase as any).from('entitlements')
+        .update({ status: 'active', plan_id: plan })
+        .eq('id', row.entitlement.id)
+    } else {
+      await (supabase as any).from('entitlements').insert({
+        user_id: row.userId,
+        email: row.email,
+        provider: 'manual',
+        external_order_id: `manual_${row.userId}_${Date.now()}`,
+        plan_id: plan,
+        status: 'active',
+        starts_at: new Date().toISOString(),
+      })
+    }
+
+    await fetchAll()
+    setBusy(null)
+    setGrantTarget(null)
+  }
+
+  // Revogar acesso (volta para started)
+  async function revokeAccess(row: AccessRow) {
+    setBusy(row.userId)
+    await (supabase as any).from('profiles').update({ plan: 'started' }).eq('id', row.userId)
+    if (row.entitlement) {
+      await (supabase as any).from('entitlements').update({ status: 'inactive' }).eq('id', row.entitlement.id)
+    }
+    await fetchAll()
+    setBusy(null)
+  }
+
+  const filtered = rows.filter(r => {
+    const ms = r.email.toLowerCase().includes(search.toLowerCase()) ||
+      (r.displayName ?? '').toLowerCase().includes(search.toLowerCase())
+    if (!ms) return false
+    if (filter === 'all') return true
+    if (filter === 'paid') return !!r.entitlement && r.entitlement.status === 'active'
+    if (filter === 'manual') return r.entitlement?.provider === 'manual'
+    if (filter === 'started') return r.plan === 'started'
+    return r.plan === filter
+  })
+
+  const counts = {
+    all:     rows.length,
+    paid:    rows.filter(r => r.entitlement?.status === 'active' && r.entitlement.provider !== 'manual').length,
+    manual:  rows.filter(r => r.entitlement?.provider === 'manual').length,
+    started: rows.filter(r => r.plan === 'started').length,
+  }
+
+  return (
+    <div style={{ fontFamily: '"Outfit", system-ui, sans-serif' }}>
+
+      {/* Header */}
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 22, color: '#F8F8FF', margin: '0 0 4px', fontWeight: 700 }}>Acessos</h2>
+        <p style={{ fontSize: 13, color: '#9CA3AF', margin: 0 }}>
+          Todos os usuários e seus acessos. Conceda ou revogue planos diretamente.
+        </p>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+        {[
+          { label: 'Total', value: counts.all, color: '#F8F8FF' },
+          { label: 'Pagantes', value: counts.paid, color: '#10B981' },
+          { label: 'Acesso manual', value: counts.manual, color: '#A78BFA' },
+          { label: 'Sem plano', value: counts.started, color: '#9CA3AF' },
+        ].map(c => (
+          <div key={c.label} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: '14px 18px' }}>
+            <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 22, fontWeight: 500, color: c.color, lineHeight: 1 }}>{c.value}</div>
+            <div style={{ fontSize: 11, color: '#6B7280', marginTop: 3 }}>{c.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Toolbar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {[
+            { key: 'all',     label: `Todos (${counts.all})` },
+            { key: 'paid',    label: `Pagantes (${counts.paid})` },
+            { key: 'manual',  label: `Manual (${counts.manual})` },
+            { key: 'started', label: `Sem plano (${counts.started})` },
+          ].map(f => (
+            <button key={f.key} onClick={() => setFilter(f.key)}
+              style={{ padding: '5px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontFamily: '"Outfit", system-ui, sans-serif', fontWeight: 600, background: filter === f.key ? 'rgba(124,58,237,0.2)' : 'transparent', border: filter === f.key ? '1px solid rgba(124,58,237,0.5)' : '1px solid rgba(255,255,255,0.1)', color: filter === f.key ? '#A78BFA' : '#9CA3AF' }}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <input type="text" placeholder="Buscar por e-mail ou nome..." value={search} onChange={e => setSearch(e.target.value)}
+          style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, padding: '7px 13px', width: 240, outline: 'none' }} />
+      </div>
+
+      {/* Modal de concessão */}
+      {grantTarget && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ background: '#12121A', border: '1px solid rgba(124,58,237,0.4)', borderRadius: 16, padding: 28, width: 380, maxWidth: '90vw' }}>
+            <h3 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: 16, fontWeight: 700, color: '#F8F8FF', margin: '0 0 6px' }}>Conceder acesso</h3>
+            <p style={{ fontSize: 12, color: '#9CA3AF', margin: '0 0 18px' }}>{grantTarget.email}</p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+              {(['pro', 'plus'] as PlanTier[]).map(p => {
+                const pc = PLAN_CFG[p]
+                return (
+                  <button key={p} onClick={() => setGrantPlan(p)}
+                    style={{ flex: 1, padding: '10px', borderRadius: 8, cursor: 'pointer', fontFamily: '"Outfit", system-ui, sans-serif', fontWeight: 700, fontSize: 14, background: grantPlan === p ? pc.bg : 'transparent', color: grantPlan === p ? pc.color : '#6B7280', border: grantPlan === p ? `1px solid ${pc.border}` : '1px solid rgba(255,255,255,0.1)', transition: 'all 0.15s' }}>
+                    {pc.label}
+                  </button>
+                )
+              })}
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => grantAccess(grantTarget, grantPlan)} disabled={busy === grantTarget.userId}
+                style={{ flex: 1, padding: '10px', background: 'linear-gradient(135deg,#7C3AED,#6D28D9)', border: 'none', borderRadius: 8, color: '#fff', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, fontWeight: 600, cursor: busy === grantTarget.userId ? 'not-allowed' : 'pointer', opacity: busy === grantTarget.userId ? 0.6 : 1 }}>
+                {busy === grantTarget.userId ? 'Concedendo...' : `Conceder ${PLAN_CFG[grantPlan].label}`}
+              </button>
+              <button onClick={() => setGrantTarget(null)}
+                style={{ padding: '10px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#9CA3AF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 13, cursor: 'pointer' }}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 64 }}>
+          <div style={{ width: 36, height: 36, border: '3px solid rgba(124,58,237,0.3)', borderTopColor: '#7C3AED', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+        </div>
+      ) : (
+        <div style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>
+          {/* Header tabela */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', padding: '8px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            {['Email / Nome', 'Plano', 'Fonte acesso', 'Status', 'Cadastro', 'Ações admin'].map(h => (
+              <span key={h} style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1 }}>{h}</span>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <div style={{ padding: 40, textAlign: 'center', color: '#6B7280', fontSize: 13 }}>Nenhum resultado.</div>
+          ) : filtered.map((r, i) => {
+            const pc  = PLAN_CFG[r.plan] ?? PLAN_CFG.started
+            const ent = r.entitlement
+            const isBusy = busy === r.userId
+            const hasAccess = r.plan !== 'started'
+
+            return (
+              <div key={r.userId} style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', padding: '11px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+                {/* Email/nome */}
+                <div>
+                  <div style={{ fontSize: 12, fontFamily: '"DM Mono", monospace', color: '#9CA3AF' }}>{r.email}</div>
+                  {r.displayName && <div style={{ fontSize: 12, color: '#D1D5DB', marginTop: 2 }}>{r.displayName}</div>}
+                </div>
+
+                {/* Plano */}
+                <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, width: 'fit-content' }}>
+                  {pc.label}
+                </span>
+
+                {/* Fonte */}
+                <span style={{ fontSize: 11, color: '#D1D5DB', fontFamily: '"DM Mono", monospace' }}>
+                  {ent
+                    ? (PROVIDER_LABELS[ent.provider] ?? ent.provider)
+                    : r.plan !== 'started' ? 'Manual' : 'Gratuito'}
+                </span>
+
+                {/* Status */}
+                {(() => {
+                  const isActive = ent ? ent.status === 'active' : r.plan !== 'started'
+                  const label    = ent ? (ent.status === 'active' ? 'Ativo' : ent.status) : r.plan !== 'started' ? 'Ativo' : 'Gratuito'
+                  return (
+                    <span style={{
+                      display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 10, fontWeight: 600,
+                      width: 'fit-content',
+                      background: isActive ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)',
+                      color:      isActive ? '#10B981' : '#9CA3AF',
+                      border:    `1px solid ${isActive ? 'rgba(16,185,129,0.35)' : 'rgba(107,114,128,0.35)'}`,
+                    }}>
+                      {label}
+                    </span>
+                  )
+                })()}
+
+                {/* Data */}
+                <span style={{ fontSize: 11, fontFamily: '"DM Mono", monospace', color: '#6B7280' }}>{fmtDate(r.since)}</span>
+
+                {/* Ações */}
+                <div style={{ display: 'flex', gap: 5 }}>
+                  <button
+                    onClick={() => setGrantTarget(r)}
+                    disabled={isBusy}
+                    style={{ padding: '4px 10px', background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 7, color: '#A78BFA', fontSize: 10, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}>
+                    Conceder acesso
+                  </button>
+                  {hasAccess && (
+                    <button
+                      onClick={() => revokeAccess(r)}
+                      disabled={isBusy}
+                      style={{ padding: '4px 10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 7, color: '#EF4444', fontSize: 10, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: isBusy ? 0.5 : 1 }}>
+                      {isBusy ? '...' : 'Revogar'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

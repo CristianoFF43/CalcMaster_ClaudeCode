@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/@supabase/supabase-js/package.json''\\).version\\)\")",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/typescript/package.json''\\).version\\)\")",
+      "Bash(node -e \"const s=require\\(''./node_modules/@supabase/supabase-js''\\);const t=require\\(''./node_modules/@supabase/postgrest-js/package.json''\\);console.log\\(''postgrest-js:'',t.version\\)\")",
+      "Bash(find d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/node_modules/@supabase/postgrest-js -name *.d.ts)",
+      "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_execute_file",
+      "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/.gitignore\":*)"
+    ]
+  }
+}
