@@ -29,6 +29,16 @@ function cleanupAuthUrl() {
   window.history.replaceState({}, '', window.location.pathname)
 }
 
+function hasInboundAuthPayload() {
+  return Boolean(
+    getAuthParam('code')
+    || getAuthParam('access_token')
+    || getAuthParam('refresh_token')
+    || getAuthParam('token_hash')
+    || getAuthParam('type')
+  )
+}
+
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -61,11 +71,13 @@ export default function ResetPasswordPage() {
         return
       }
 
-      const code = getAuthParam('code')
-      if (code) {
-        // Importante: se detectSessionInUrl ja consumiu o code, esse exchange pode falhar.
-        // Nao encerramos com erro antes de checar sessao.
-        await supabase.auth.exchangeCodeForSession(code)
+      // Sempre normaliza links de recovery via /auth/callback para evitar
+      // conflitos entre detectSessionInUrl e exchanges duplicados.
+      if (hasInboundAuthPayload()) {
+        const query = window.location.search ?? ''
+        const hash = window.location.hash ?? ''
+        window.location.replace(`/auth/callback${query}${hash}`)
+        return
       }
 
       const { data: { session } } = await supabase.auth.getSession()
@@ -143,6 +155,9 @@ export default function ResetPasswordPage() {
             alt="CalcMaster"
             style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 142) : 160 }}
           />
+          <span style={{ ...s.brand, fontSize: isMobile ? (isNarrow ? 19 : 21) : 22 }}>
+            Calc<span style={s.brandAccent}>Master</span>
+          </span>
         </div>
 
         {step === 'error' && (
@@ -296,6 +311,16 @@ const s: Record<string, CSSProperties> = {
     background: 'transparent',
     filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
+  brand: {
+    fontSize: 22,
+    fontWeight: 700,
+    color: '#F8F8FF',
+    fontFamily: '"Syne", system-ui, sans-serif',
+    letterSpacing: '-0.4px',
+    marginTop: 8,
+    lineHeight: 1.1,
+  },
+  brandAccent: { color: '#A78BFA' },
   heading: {
     color: '#F8F8FF',
     fontSize: 22,

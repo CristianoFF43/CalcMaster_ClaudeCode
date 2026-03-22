@@ -109,6 +109,9 @@ export default function MagicLinkPage() {
             alt="CalcMaster"
             style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 146) : 168 }}
           />
+          <span style={{ ...s.brand, fontSize: isMobile ? (isNarrow ? 20 : 22) : 24 }}>
+            Calc<span style={s.brandAccent}>Master</span>
+          </span>
           <p style={s.tagline}>Calcule mais rápido que uma calculadora.</p>
         </div>
 
@@ -349,6 +352,16 @@ const s: Record<string, CSSProperties> = {
     background: 'transparent',
     filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
+  brand: {
+    fontSize: 24,
+    fontWeight: 700,
+    color: '#F8F8FF',
+    fontFamily: '"Syne", system-ui, sans-serif',
+    letterSpacing: '-0.5px',
+    marginTop: 8,
+    lineHeight: 1.1,
+  },
+  brandAccent: { color: '#A78BFA' },
   tagline: {
     color: '#9CA3AF',
     fontSize: 13,

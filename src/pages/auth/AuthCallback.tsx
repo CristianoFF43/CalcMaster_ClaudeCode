@@ -36,6 +36,7 @@ export default function AuthCallback() {
 
     async function resolveAuthRedirect() {
       const type = getAuthParam('type')
+      const flow = getAuthParam('flow')
       const code = getAuthParam('code')
       const errorDescription = getAuthParam('error_description')
       const errorCode = getAuthParam('error_code')
@@ -48,7 +49,7 @@ export default function AuthCallback() {
 
       const goAfterAuth = () => {
         cleanupAuthUrl()
-        if (type === 'recovery') {
+        if (type === 'recovery' || flow === 'recovery') {
           navigate('/auth/reset-password', { replace: true })
         } else {
           navigate('/dashboard', { replace: true })
@@ -161,4 +162,3 @@ export default function AuthCallback() {
     </div>
   )
 }
-

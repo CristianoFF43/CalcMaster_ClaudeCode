@@ -101,6 +101,9 @@ export default function LandingPage() {
                 width: isMobile ? (isNarrow ? 94 : 112) : 138,
               }}
             />
+            <span style={{ ...styles.logoText, fontSize: isMobile ? (isNarrow ? 20 : 24) : 27 }}>
+              Calc<span style={styles.logoAccent}>Master</span>
+            </span>
           </div>
           <div style={{ ...styles.headerActions, gap: isNarrow ? 6 : isMobile ? 8 : 10, marginLeft: isNarrow ? 'auto' : 0 }}>
             <button
@@ -392,6 +395,7 @@ const styles: Record<string, React.CSSProperties> = {
   logo: {
     display: 'flex',
     alignItems: 'center',
+    gap: 8,
     cursor: 'pointer',
   },
   logoImage: {
@@ -401,6 +405,15 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'block',
     background: 'transparent',
   },
+  logoText: {
+    fontFamily: '"Syne", system-ui, sans-serif',
+    fontSize: 27,
+    fontWeight: 800,
+    color: '#F8F8FF',
+    letterSpacing: '-0.7px',
+    lineHeight: 1,
+  },
+  logoAccent: { color: '#A78BFA' },
   headerBtn: {
     background: 'rgba(124,58,237,0.15)',
     border: '1px solid rgba(124,58,237,0.4)',

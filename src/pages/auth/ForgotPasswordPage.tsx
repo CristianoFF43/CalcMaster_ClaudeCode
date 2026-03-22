@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
 
     setBusy(true)
     const { error: err } = await supabase.auth.resetPasswordForEmail(em, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback?flow=recovery`,
     })
     setBusy(false)
 
@@ -48,6 +48,9 @@ export default function ForgotPasswordPage() {
             alt="CalcMaster"
             style={{ ...s.logoImage, width: isMobile ? (isNarrow ? 124 : 142) : 160 }}
           />
+          <span style={{ ...s.brand, fontSize: isMobile ? (isNarrow ? 19 : 21) : 22 }}>
+            Calc<span style={s.brandAccent}>Master</span>
+          </span>
         </div>
 
         {step === 'sent' ? (
@@ -125,6 +128,16 @@ const s: Record<string, CSSProperties> = {
     background: 'transparent',
     filter: 'drop-shadow(0 6px 18px rgba(124,58,237,0.28))',
   },
+  brand: {
+    fontSize: 22,
+    fontWeight: 700,
+    color: '#F8F8FF',
+    fontFamily: '"Syne", system-ui, sans-serif',
+    letterSpacing: '-0.4px',
+    marginTop: 8,
+    lineHeight: 1.1,
+  },
+  brandAccent: { color: '#A78BFA' },
   heading: {
     color: '#F8F8FF', fontSize: 22, fontWeight: 600,
     margin: '0 0 6px', fontFamily: '"Space Grotesk", system-ui, sans-serif',
