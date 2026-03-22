@@ -207,6 +207,14 @@ export default function MagicLinkPage() {
                   </button>
                 </form>
 
+                {pwStep === 'signin' && (
+                  <div style={{ textAlign: 'right', marginTop: 4 }}>
+                    <button style={s.linkBtn} onClick={() => navigate('/forgot-password')}>
+                      Esqueci minha senha
+                    </button>
+                  </div>
+                )}
+
                 <div style={s.switchRow}>
                   {pwStep === 'signin' ? (
                     <>

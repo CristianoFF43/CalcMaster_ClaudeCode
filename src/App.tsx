@@ -6,8 +6,10 @@ import ProtectedRoute from '@/components/layout/ProtectedRoute'
 import LandingPage from '@/pages/landing/LandingPage'
 
 // Auth
-import MagicLinkPage from '@/pages/auth/MagicLinkPage'
-import AuthCallback  from '@/pages/auth/AuthCallback'
+import MagicLinkPage      from '@/pages/auth/MagicLinkPage'
+import AuthCallback       from '@/pages/auth/AuthCallback'
+import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage'
+import ResetPasswordPage  from '@/pages/auth/ResetPasswordPage'
 
 // Pages — ETAPA 6
 import Dashboard        from '@/pages/dashboard/Dashboard'
@@ -26,8 +28,10 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* Público */}
-        <Route path="/login"         element={<MagicLinkPage />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/login"               element={<MagicLinkPage />} />
+        <Route path="/auth/callback"       element={<AuthCallback />} />
+        <Route path="/forgot-password"     element={<ForgotPasswordPage />} />
+        <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
 
         {/* Free + Premium */}
         <Route path="/dashboard"    element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
