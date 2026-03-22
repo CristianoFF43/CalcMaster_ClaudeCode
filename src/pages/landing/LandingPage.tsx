@@ -5,6 +5,7 @@
 
 import { useNavigate } from 'react-router-dom'
 import { motion, type Variants } from 'framer-motion'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 const FADE_UP: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -75,12 +76,14 @@ const TESTIMONIALS = [
 
 export default function LandingPage() {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const sp = (d: string, m: string) => isMobile ? m : d  // shorthand padding helper
 
   return (
     <div style={styles.root}>
       {/* ── Header ─────────────────────────────────────── */}
       <header style={styles.header}>
-        <div style={styles.headerInner}>
+        <div style={{ ...styles.headerInner, padding: sp('16px 32px', '12px 16px') }}>
           <div style={styles.logo} onClick={() => navigate('/')}>
             <svg width="32" height="32" viewBox="0 0 96 96" fill="none">
               <circle cx="48" cy="48" r="48" fill="#12121A" />
@@ -103,7 +106,7 @@ export default function LandingPage() {
       </header>
 
       {/* ── Hero ───────────────────────────────────────── */}
-      <section style={styles.hero}>
+      <section style={{ ...styles.hero, padding: sp('100px 32px 80px', '56px 16px 40px') }}>
         {/* Glow de fundo */}
         <div style={styles.heroGlow} />
 
@@ -117,14 +120,14 @@ export default function LandingPage() {
             🚀 Método Trachtenberg + Matemática Védica
           </motion.div>
 
-          <motion.h1 variants={FADE_UP} style={styles.heroTitle}>
+          <motion.h1 variants={FADE_UP} style={{ ...styles.heroTitle, fontSize: isMobile ? 28 : 52, letterSpacing: isMobile ? '-0.5px' : '-1.5px' }}>
             Calcule mais rápido que uma{' '}
             <span style={styles.heroAccent}>calculadora</span>{' '}
             em 21 dias —{' '}
             <span style={styles.heroAccent2}>sem decorar tabuada</span>
           </motion.h1>
 
-          <motion.p variants={FADE_UP} style={styles.heroSub}>
+          <motion.p variants={FADE_UP} style={{ ...styles.heroSub, fontSize: isMobile ? 15 : 18 }}>
             O CalcMaster ensina os dois maiores sistemas de cálculo mental do mundo em um único
             currículo gamificado. Você aprende fazendo, não memorizando.
           </motion.p>
@@ -145,7 +148,7 @@ export default function LandingPage() {
             </button>
           </motion.div>
 
-          <motion.div variants={FADE_UP} style={styles.heroStats}>
+          <motion.div variants={FADE_UP} style={{ ...styles.heroStats, gap: isMobile ? 20 : 40 }}>
             {[
               { value: '25', label: 'técnicas no currículo' },
               { value: '10min', label: 'por dia de prática' },
@@ -161,7 +164,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Benefícios ─────────────────────────────────── */}
-      <section id="beneficios" style={styles.section}>
+      <section id="beneficios" style={{ ...styles.section, padding: sp('80px 32px', '48px 16px') }}>
         <div style={styles.sectionInner}>
           <motion.div
             style={styles.sectionHeader}
@@ -171,11 +174,11 @@ export default function LandingPage() {
             transition={{ duration: 0.5 }}
           >
             <p style={styles.sectionTag}>Por que funciona</p>
-            <h2 style={styles.sectionTitle}>Tudo que você precisa para calcular como uma máquina</h2>
+            <h2 style={{ ...styles.sectionTitle, fontSize: isMobile ? 22 : 36 }}>Tudo que você precisa para calcular como uma máquina</h2>
           </motion.div>
 
           <motion.div
-            style={styles.benefitsGrid}
+            style={{ ...styles.benefitsGrid, gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)' }}
             initial="hidden"
             whileInView="show"
             viewport={{ once: true, margin: '-80px' }}
@@ -200,7 +203,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Como funciona ──────────────────────────────── */}
-      <section style={{ ...styles.section, background: '#0D0D16' }}>
+      <section style={{ ...styles.section, background: '#0D0D16', padding: sp('80px 32px', '48px 16px') }}>
         <div style={styles.sectionInner}>
           <motion.div
             style={styles.sectionHeader}
@@ -209,10 +212,10 @@ export default function LandingPage() {
             viewport={{ once: true }}
           >
             <p style={styles.sectionTag}>Método</p>
-            <h2 style={styles.sectionTitle}>Aprenda do zero ao domínio em 4 fases</h2>
+            <h2 style={{ ...styles.sectionTitle, fontSize: isMobile ? 22 : 36 }}>Aprenda do zero ao domínio em 4 fases</h2>
           </motion.div>
 
-          <div style={styles.phasesGrid}>
+          <div style={{ ...styles.phasesGrid, gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)' }}>
             {[
               { phase: 'F1', name: 'Fundações', desc: 'Vocabulário Trachtenberg, Nikhilam Védico e verificação por Beejank.', color: '#7C3AED' },
               { phase: 'F2', name: 'Expansão', desc: 'Multiplicadores ×5 a ×12. Nikhilam multiplicação e Ekanyunena.', color: '#A855F7' },
@@ -241,7 +244,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Prova social ───────────────────────────────── */}
-      <section style={styles.section}>
+      <section style={{ ...styles.section, padding: sp('80px 32px', '48px 16px') }}>
         <div style={styles.sectionInner}>
           <motion.div
             style={styles.sectionHeader}
@@ -250,11 +253,11 @@ export default function LandingPage() {
             viewport={{ once: true }}
           >
             <p style={styles.sectionTag}>Resultados reais</p>
-            <h2 style={styles.sectionTitle}>Quem já calcula como máquina</h2>
+            <h2 style={{ ...styles.sectionTitle, fontSize: isMobile ? 22 : 36 }}>Quem já calcula como máquina</h2>
           </motion.div>
 
           <motion.div
-            style={styles.testimonialsGrid}
+            style={{ ...styles.testimonialsGrid, gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)' }}
             initial="hidden"
             whileInView="show"
             viewport={{ once: true }}
@@ -279,7 +282,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── CTA final ──────────────────────────────────── */}
-      <section style={styles.ctaSection}>
+      <section style={{ ...styles.ctaSection, padding: sp('100px 32px', '60px 16px') }}>
         <div style={styles.ctaGlow} />
         <motion.div
           style={styles.ctaContent}
@@ -288,7 +291,7 @@ export default function LandingPage() {
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
         >
-          <h2 style={styles.ctaTitle}>
+          <h2 style={{ ...styles.ctaTitle, fontSize: isMobile ? 26 : 40 }}>
             Pronto para calcular mais rápido que uma calculadora?
           </h2>
           <p style={styles.ctaSub}>

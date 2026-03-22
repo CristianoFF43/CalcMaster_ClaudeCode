@@ -1,6 +1,6 @@
 // ============================================================
 // CalcMaster — AppShell
-// Layout principal: sidebar nav + conteúdo
+// Desktop: sidebar lateral | Mobile: bottom navigation bar
 // ============================================================
 
 import { NavLink, useNavigate } from 'react-router-dom'
@@ -8,10 +8,9 @@ import { motion } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { useStreak } from '@/hooks/useStreak'
 import { useXP } from '@/hooks/useXP'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
-interface AppShellProps {
-  children: React.ReactNode
-}
+interface AppShellProps { children: React.ReactNode }
 
 const NAV_ITEMS = [
   { to: '/dashboard',    icon: '⬡', label: 'Início'     },
@@ -23,81 +22,84 @@ const NAV_ITEMS = [
 
 export default function AppShell({ children }: AppShellProps) {
   const { user, signOut } = useAuth()
-  const streak = useStreak(user?.id)
-  const xp     = useXP(user?.id)
+  const streak   = useStreak(user?.id)
+  const xp       = useXP(user?.id)
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
 
   return (
-    <div style={styles.root}>
-      {/* ── Sidebar ── */}
-      <aside style={styles.sidebar}>
-        {/* Logo */}
-        <div style={styles.logo} onClick={() => navigate('/dashboard')}>
-          <span style={styles.logoMath}>∑</span>
-          <span style={styles.logoText}>
-            Calc<span style={styles.logoAccent}>Master</span>
-          </span>
-        </div>
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif' }}>
 
-        {/* XP mini bar */}
-        <div style={styles.xpMini}>
-          <div style={styles.xpMiniHeader}>
-            <span style={styles.xpLevel}>Nv.{xp.level}</span>
-            <span style={styles.xpTitle}>{xp.levelTitle}</span>
-            <span style={styles.xpTotal}>{xp.total.toLocaleString('pt-BR')} XP</span>
+      {/* ── Sidebar (desktop only) ── */}
+      {!isMobile && (
+        <aside style={styles.sidebar}>
+          {/* Logo */}
+          <div style={styles.logo} onClick={() => navigate('/dashboard')}>
+            <span style={styles.logoMath}>∑</span>
+            <span style={styles.logoText}>
+              Calc<span style={styles.logoAccent}>Master</span>
+            </span>
           </div>
-          <div style={styles.xpBarTrack}>
-            <motion.div
-              style={styles.xpBarFill}
-              initial={{ width: 0 }}
-              animate={{ width: `${xp.progressPercent}%` }}
-              transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
-            />
-          </div>
-        </div>
 
-        {/* Nav links */}
-        <nav style={styles.nav}>
-          {NAV_ITEMS.map(item => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              style={({ isActive }) => ({
-                ...styles.navItem,
-                ...(isActive ? styles.navItemActive : {}),
-              })}
-            >
-              <span style={styles.navIcon}>{item.icon}</span>
-              <span style={styles.navLabel}>{item.label}</span>
-              {/* active indicator */}
+          {/* XP mini bar */}
+          <div style={styles.xpMini}>
+            <div style={styles.xpMiniHeader}>
+              <span style={styles.xpLevel}>Nv.{xp.level}</span>
+              <span style={styles.xpTitle}>{xp.levelTitle}</span>
+              <span style={styles.xpTotal}>{xp.total.toLocaleString('pt-BR')} XP</span>
+            </div>
+            <div style={styles.xpBarTrack}>
               <motion.div
-                style={styles.navActiveBar}
-                layoutId="nav-active"
+                style={styles.xpBarFill}
+                initial={{ width: 0 }}
+                animate={{ width: `${xp.progressPercent}%` }}
+                transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
               />
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Streak */}
-        <div style={styles.streakWidget}>
-          <span style={styles.streakFire} className="fire-icon">🔥</span>
-          <div>
-            <div style={styles.streakCount}>{streak.current}</div>
-            <div style={styles.streakLabel}>dias seguidos</div>
+            </div>
           </div>
-          {streak.multiplier > 1 && (
-            <div style={styles.multiplierBadge}>{streak.multiplier}×</div>
-          )}
-        </div>
 
-        {/* Bottom: sign out */}
-        <button onClick={async () => { await signOut(); navigate('/login') }} style={styles.signOutBtn}>
-          Sair
-        </button>
-      </aside>
+          {/* Nav links */}
+          <nav style={styles.nav}>
+            {NAV_ITEMS.map(item => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                style={({ isActive }) => ({
+                  ...styles.navItem,
+                  ...(isActive ? styles.navItemActive : {}),
+                })}
+              >
+                <span style={styles.navIcon}>{item.icon}</span>
+                <span style={styles.navLabel}>{item.label}</span>
+                <motion.div style={styles.navActiveBar} layoutId="nav-active" />
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Streak */}
+          <div style={styles.streakWidget}>
+            <span style={styles.streakFire} className="fire-icon">🔥</span>
+            <div>
+              <div style={styles.streakCount}>{streak.current}</div>
+              <div style={styles.streakLabel}>dias seguidos</div>
+            </div>
+            {streak.multiplier > 1 && (
+              <div style={styles.multiplierBadge}>{streak.multiplier}×</div>
+            )}
+          </div>
+
+          {/* Sign out */}
+          <button
+            onClick={async () => { await signOut(); navigate('/login') }}
+            style={styles.signOutBtn}
+          >
+            Sair
+          </button>
+        </aside>
+      )}
 
       {/* ── Main content ── */}
-      <main style={styles.main}>
+      <main style={{ flex: 1, overflow: 'auto', minHeight: '100vh', paddingBottom: isMobile ? 72 : 0 }}>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -107,188 +109,102 @@ export default function AppShell({ children }: AppShellProps) {
           {children}
         </motion.div>
       </main>
+
+      {/* ── Bottom nav (mobile only) ── */}
+      {isMobile && (
+        <nav style={styles.mobileNav}>
+          {NAV_ITEMS.map(item => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              style={({ isActive }) => ({
+                ...styles.mobileNavItem,
+                ...(isActive ? styles.mobileNavItemActive : {}),
+              })}
+            >
+              <span style={{ fontSize: 22, lineHeight: 1 }}>{item.icon}</span>
+              <span style={{ fontSize: 10, marginTop: 3, lineHeight: 1 }}>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </div>
   )
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  root: {
-    display: 'flex',
-    minHeight: '100vh',
-    background: '#0A0A0F',
-    color: '#F8F8FF',
-    fontFamily: '"Outfit", system-ui, sans-serif',
-  },
   sidebar: {
-    width: 220,
-    minWidth: 220,
+    width: 220, minWidth: 220,
     background: '#0D0D16',
     borderRight: '1px solid rgba(255,255,255,0.06)',
-    display: 'flex',
-    flexDirection: 'column',
+    display: 'flex', flexDirection: 'column',
     padding: '24px 0',
-    position: 'sticky',
-    top: 0,
-    height: '100vh',
-    gap: 8,
+    position: 'sticky', top: 0,
+    height: '100vh', gap: 8,
   },
   logo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '0 20px 20px',
-    cursor: 'pointer',
-    borderBottom: '1px solid rgba(255,255,255,0.06)',
-    marginBottom: 8,
+    display: 'flex', alignItems: 'center', gap: 10,
+    padding: '0 20px 20px', cursor: 'pointer',
+    borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: 8,
   },
-  logoMath: {
-    fontSize: 26,
-    color: '#7C3AED',
-    fontFamily: '"Syne", system-ui, sans-serif',
-    fontWeight: 700,
-    lineHeight: 1,
-  },
-  logoText: {
-    fontSize: 18,
-    fontWeight: 700,
-    fontFamily: '"Syne", system-ui, sans-serif',
-    color: '#F8F8FF',
-    letterSpacing: '-0.3px',
-  },
+  logoMath: { fontSize: 26, color: '#7C3AED', fontFamily: '"Syne", system-ui, sans-serif', fontWeight: 700, lineHeight: 1 },
+  logoText: { fontSize: 18, fontWeight: 700, fontFamily: '"Syne", system-ui, sans-serif', color: '#F8F8FF', letterSpacing: '-0.3px' },
   logoAccent: { color: '#7C3AED' },
-  xpMini: {
-    padding: '0 20px 16px',
-    borderBottom: '1px solid rgba(255,255,255,0.06)',
-    marginBottom: 8,
-  },
-  xpMiniHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
-  },
-  xpLevel: {
-    fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
-    fontWeight: 500,
-    color: '#7C3AED',
-    background: 'rgba(124,58,237,0.12)',
-    padding: '2px 6px',
-    borderRadius: 4,
-  },
-  xpTitle: {
-    fontSize: 11,
-    color: '#9CA3AF',
-    flex: 1,
-  },
-  xpTotal: {
-    fontFamily: '"DM Mono", monospace',
-    fontSize: 11,
-    color: '#F8F8FF',
-  },
-  xpBarTrack: {
-    height: 4,
-    background: 'rgba(255,255,255,0.08)',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  xpBarFill: {
-    height: '100%',
-    background: 'linear-gradient(90deg, #7C3AED, #A855F7)',
-    borderRadius: 2,
-    boxShadow: '0 0 8px rgba(124,58,237,0.6)',
-  },
-  nav: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 2,
-    padding: '0 12px',
-    flex: 1,
-  },
+  xpMini: { padding: '0 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', marginBottom: 8 },
+  xpMiniHeader: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 },
+  xpLevel: { fontFamily: '"DM Mono", monospace', fontSize: 11, fontWeight: 500, color: '#7C3AED', background: 'rgba(124,58,237,0.12)', padding: '2px 6px', borderRadius: 4 },
+  xpTitle: { fontSize: 11, color: '#9CA3AF', flex: 1 },
+  xpTotal: { fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#F8F8FF' },
+  xpBarTrack: { height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 2, overflow: 'hidden' },
+  xpBarFill: { height: '100%', background: 'linear-gradient(90deg, #7C3AED, #A855F7)', borderRadius: 2, boxShadow: '0 0 8px rgba(124,58,237,0.6)' },
+  nav: { display: 'flex', flexDirection: 'column', gap: 2, padding: '0 12px', flex: 1 },
   navItem: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 12px',
-    borderRadius: 10,
-    color: '#6B7280',
-    textDecoration: 'none',
-    fontSize: 14,
-    fontWeight: 500,
-    transition: 'all 0.15s ease',
-    position: 'relative',
+    display: 'flex', alignItems: 'center', gap: 10,
+    padding: '10px 12px', borderRadius: 10,
+    color: '#6B7280', textDecoration: 'none',
+    fontSize: 14, fontWeight: 500,
+    transition: 'all 0.15s ease', position: 'relative',
   },
-  navItemActive: {
-    color: '#F8F8FF',
-    background: 'rgba(124,58,237,0.12)',
-  },
-  navIcon: {
-    fontSize: 16,
-    width: 20,
-    textAlign: 'center',
-  },
+  navItemActive: { color: '#F8F8FF', background: 'rgba(124,58,237,0.12)' },
+  navIcon: { fontSize: 16, width: 20, textAlign: 'center' },
   navLabel: {},
   navActiveBar: {
-    position: 'absolute',
-    left: 0,
-    top: '50%',
-    transform: 'translateY(-50%)',
-    width: 3,
-    height: 20,
-    background: '#7C3AED',
-    borderRadius: '0 2px 2px 0',
+    position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)',
+    width: 3, height: 20,
+    background: '#7C3AED', borderRadius: '0 2px 2px 0',
   },
   streakWidget: {
     margin: '8px 12px',
     background: 'rgba(245,158,11,0.08)',
     border: '1px solid rgba(245,158,11,0.2)',
-    borderRadius: 12,
-    padding: '12px 14px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
+    borderRadius: 12, padding: '12px 14px',
+    display: 'flex', alignItems: 'center', gap: 10,
   },
-  streakFire: {
-    fontSize: 24,
-    lineHeight: 1,
-  },
-  streakCount: {
-    fontFamily: '"Syne", system-ui, sans-serif',
-    fontSize: 20,
-    fontWeight: 700,
-    color: '#F59E0B',
-    lineHeight: 1,
-  },
-  streakLabel: {
-    fontSize: 11,
-    color: '#9CA3AF',
-    marginTop: 2,
-  },
-  multiplierBadge: {
-    marginLeft: 'auto',
-    background: 'rgba(245,158,11,0.2)',
-    color: '#F59E0B',
-    fontFamily: '"DM Mono", monospace',
-    fontSize: 12,
-    fontWeight: 500,
-    padding: '3px 8px',
-    borderRadius: 6,
-  },
+  streakFire: { fontSize: 24, lineHeight: 1 },
+  streakCount: { fontFamily: '"Syne", system-ui, sans-serif', fontSize: 20, fontWeight: 700, color: '#F59E0B', lineHeight: 1 },
+  streakLabel: { fontSize: 11, color: '#9CA3AF', marginTop: 2 },
+  multiplierBadge: { marginLeft: 'auto', background: 'rgba(245,158,11,0.2)', color: '#F59E0B', fontFamily: '"DM Mono", monospace', fontSize: 12, fontWeight: 500, padding: '3px 8px', borderRadius: 6 },
   signOutBtn: {
     margin: '8px 12px 0',
-    background: 'none',
-    border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: 8,
-    color: '#6B7280',
-    fontSize: 13,
-    padding: '8px 12px',
-    cursor: 'pointer',
-    transition: 'all 0.15s',
-    fontFamily: 'inherit',
+    background: 'none', border: '1px solid rgba(255,255,255,0.08)',
+    borderRadius: 8, color: '#6B7280', fontSize: 13,
+    padding: '8px 12px', cursor: 'pointer',
+    transition: 'all 0.15s', fontFamily: 'inherit',
   },
-  main: {
-    flex: 1,
-    overflow: 'auto',
-    minHeight: '100vh',
+
+  // ── Mobile bottom nav ──
+  mobileNav: {
+    position: 'fixed', bottom: 0, left: 0, right: 0,
+    background: '#0D0D16',
+    borderTop: '1px solid rgba(255,255,255,0.1)',
+    display: 'flex', zIndex: 100,
+    paddingBottom: 'env(safe-area-inset-bottom)',
   },
+  mobileNavItem: {
+    flex: 1, display: 'flex', flexDirection: 'column',
+    alignItems: 'center', justifyContent: 'center',
+    padding: '10px 4px', color: '#6B7280',
+    textDecoration: 'none', gap: 3,
+  },
+  mobileNavItemActive: { color: '#A78BFA' },
 }

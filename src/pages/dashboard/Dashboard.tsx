@@ -13,6 +13,7 @@ import { useSpacedRepetition } from '@/hooks/useSpacedRepetition'
 import { useDailyProgress } from '@/hooks/useDailyProgress'
 import { useCurrentModule } from '@/hooks/useCurrentModule'
 import CreatePasswordBanner from '@/components/dashboard/CreatePasswordBanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 const SYSTEM_LABELS: Record<string, string> = {
   trachtenberg: 'Trachtenberg',
@@ -41,6 +42,7 @@ export default function Dashboard() {
   const currentModule = useCurrentModule(user?.id)
   const { dueReviews, hasDueReviews } = useSpacedRepetition(user?.id)
   const navigate  = useNavigate()
+  const isMobile  = useIsMobile()
 
   const displayName = user?.user_metadata?.display_name
     ?? user?.email?.split('@')[0]
@@ -48,7 +50,7 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      <div style={styles.page}>
+      <div style={{ ...styles.page, padding: isMobile ? '16px 16px 24px' : '32px 40px' }}>
         {/* ── Banner: criar senha (Magic Link → senha) ── */}
         {user && <CreatePasswordBanner user={user} />}
 
@@ -61,9 +63,9 @@ export default function Dashboard() {
         >
           <motion.div variants={FADE_UP}>
             <p style={styles.greeting}>Bem-vindo de volta,</p>
-            <h1 style={styles.name}>{displayName}</h1>
+            <h1 style={{ ...styles.name, fontSize: isMobile ? 24 : 32 }}>{displayName}</h1>
           </motion.div>
-          <motion.div variants={FADE_UP} style={styles.headerMeta}>
+          <motion.div variants={FADE_UP} style={{ ...styles.headerMeta, marginTop: isMobile ? 8 : 0 }}>
             <span style={styles.dateChip}>
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
@@ -102,7 +104,7 @@ export default function Dashboard() {
 
         {/* ── Stats grid ── */}
         <motion.div
-          style={styles.statsGrid}
+          style={{ ...styles.statsGrid, gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' }}
           initial="hidden"
           animate="show"
           variants={STAGGER}
@@ -243,7 +245,7 @@ export default function Dashboard() {
           transition={{ delay: 0.4 }}
         >
           <h2 style={styles.sectionTitle}>Ações rápidas</h2>
-          <div style={styles.quickActions}>
+          <div style={{ ...styles.quickActions, gridTemplateColumns: isMobile ? 'repeat(3, 1fr)' : 'repeat(3, 1fr)', gap: isMobile ? 8 : 12 }}>
             {[
               { icon: '◈', label: 'Ver mapa', sub: 'Skill Tree completa', to: '/skill-tree', color: '#7C3AED' },
               { icon: '⚡', label: 'Speed Challenge', sub: 'Bata seu recorde', to: '/challenge/x11', color: '#F59E0B' },
@@ -280,6 +282,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   greeting: {
     color: '#6B7280',
