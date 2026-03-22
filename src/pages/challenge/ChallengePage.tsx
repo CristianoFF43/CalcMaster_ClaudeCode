@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useStreak } from '@/hooks/useStreak'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { generateSession } from '@/lib/exercise-generator'
+import { awardXP, checkAndUnlockAchievements } from '@/lib/gamification'
 import { validateFullAnswer } from '@/lib/validators'
 import { CURRICULUM } from '@/constants/curriculum'
 import type { Technique, GeneratedExercise, ExerciseConfig } from '@/types/exercise.types'
@@ -40,6 +41,7 @@ export default function ChallengePage() {
   const [wrong, setWrong] = useState(0)
   const [flashColor, setFlashColor] = useState<'green' | 'red' | null>(null)
   const [totalXP, setTotalXP] = useState(0)
+  const [sessionSaved, setSessionSaved] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -64,6 +66,7 @@ export default function ChallengePage() {
     setCorrect(0)
     setWrong(0)
     setTotalXP(0)
+    setSessionSaved(false)
     setTimeLeft(CHALLENGE_SECONDS)
     setPhase('running')
   }
@@ -85,6 +88,46 @@ export default function ChallengePage() {
 
     return () => clearInterval(timerRef.current!)
   }, [phase])
+
+  useEffect(() => {
+    if (phase !== 'done' || sessionSaved || !user?.id) return
+
+    // Evita premiar sessao vazia sem ao menos uma tentativa.
+    if (correct + wrong <= 0) {
+      setSessionSaved(true)
+      return
+    }
+
+    const bestKey = `cm_speed_best_${user.id}_${module?.technique ?? moduleId ?? 'unknown'}`
+    const previousBestRaw = window.localStorage.getItem(bestKey)
+    const previousBest = Number(previousBestRaw ?? 0)
+    const isPersonalBest = Number.isFinite(previousBest)
+      ? correct > previousBest
+      : true
+
+    if (isPersonalBest) {
+      window.localStorage.setItem(bestKey, String(correct))
+    }
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        await awardXP(
+          user.id,
+          'speed_challenge',
+          undefined,
+          isPersonalBest ? 'speed_personal_best' : undefined
+        )
+        await checkAndUnlockAchievements(user.id)
+      } catch (err) {
+        console.error('[ChallengePage] failed to persist speed challenge XP:', err)
+      } finally {
+        if (!cancelled) setSessionSaved(true)
+      }
+    })()
+
+    return () => { cancelled = true }
+  }, [phase, sessionSaved, user?.id, module?.technique, moduleId, correct, wrong])
 
   const handleAnswer = useCallback(() => {
     if (phase !== 'running') return

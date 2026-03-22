@@ -1,60 +1,51 @@
 -- ============================================================
--- CalcMaster — Seed: 12 Conquistas iniciais
+-- CalcMaster - Seed: Catalogo de Conquistas (26 itens)
 -- ============================================================
 
-INSERT INTO public.achievements (title, description, category, rule_type, rule_value, xp_reward) VALUES
+INSERT INTO public.achievements (
+  title,
+  description,
+  category,
+  rule_type,
+  rule_value,
+  xp_reward
+) VALUES
+  -- Progresso geral
+  ('Primeira Faisca', 'Complete seu primeiro modulo concluido e inicie sua jornada no calculo mental.', 'completion', 'lessons_complete', 1, 100),
+  ('Tres na Conta', 'Conclua 3 modulos. Ritmo inicial estabelecido.', 'completion', 'lessons_complete', 3, 120),
+  ('Ritmo de Estudos', 'Conclua 10 modulos e mantenha constancia na pratica.', 'completion', 'lessons_complete', 10, 180),
+  ('Mapa Aberto', 'Conclua 25 modulos e complete o percurso principal de conteudo.', 'completion', 'lessons_complete', 25, 350),
 
--- Conclusão
-('Primeira Faísca',
- 'Complete sua primeira lição e dê o primeiro passo para calcular mais rápido que uma calculadora.',
- 'completion', 'lessons_complete', 1, 100),
+  -- Fases
+  ('Fase 1 Conquistada', 'Complete toda a Fase 1 - Fundacoes.', 'completion', 'phase_complete', 1, 250),
+  ('Fase 2 Conquistada', 'Complete toda a Fase 2 - Expansao.', 'completion', 'phase_complete', 2, 300),
+  ('Fase 3 Conquistada', 'Complete toda a Fase 3 - Integracao.', 'completion', 'phase_complete', 3, 350),
+  ('Fase 4 Conquistada', 'Complete toda a Fase 4 - Dominio e finalize a trilha principal.', 'completion', 'phase_complete', 4, 500),
 
--- Streak
-('Sequência de 3',
- 'Mantenha um streak de 3 dias consecutivos de prática.',
- 'streak', 'streak_days', 3, 100),
+  -- Streak
+  ('Sequencia de 3', 'Mantenha um streak de 3 dias consecutivos de pratica.', 'streak', 'streak_days', 3, 100),
+  ('Uma Semana Solida', '7 dias seguidos. Voce esta construindo um habito real.', 'streak', 'streak_days', 7, 200),
+  ('Sem Descanso', '14 dias de pratica consecutiva. Sua mente esta ficando mais rapida.', 'streak', 'streak_days', 14, 350),
+  ('Mes Completo', '30 dias ininterruptos. Poucos chegam aqui.', 'streak', 'streak_days', 30, 500),
+  ('Constancia de Aco', '60 dias consecutivos. Disciplina em nivel avancado.', 'streak', 'streak_days', 60, 700),
 
-('Uma Semana Sólida',
- '7 dias seguidos. Você está construindo um hábito real.',
- 'streak', 'streak_days', 7, 200),
+  -- Tecnica
+  ('Mestre do x11', 'Domine sua primeira tecnica com status de maestria.', 'technique', 'module_mastered', 1, 150),
+  ('Colecionador de Maestrias', 'Domine 3 tecnicas diferentes.', 'technique', 'module_mastered', 3, 260),
+  ('Arsenal Dominado', 'Domine 10 tecnicas e amplie seu repertorio de calculo mental.', 'technique', 'module_mastered', 10, 420),
+  ('Dois Sistemas', 'Avance em Trachtenberg e Matematica Vedica.', 'technique', 'systems_started', 2, 200),
 
-('Sem Descanso',
- '14 dias de prática consecutiva. Sua mente está ficando mais rápida.',
- 'streak', 'streak_days', 14, 350),
+  -- Speed
+  ('Velocista', 'Complete seu primeiro Speed Challenge.', 'speed', 'speed_challenge_complete', 1, 120),
+  ('Turbo 10', 'Complete 10 sessoes de Speed Challenge.', 'speed', 'speed_challenge_complete', 10, 260),
+  ('Recordista', 'Bata seu recorde pessoal em um Speed Challenge.', 'speed', 'personal_best', 1, 160),
 
-('Mês Completo',
- '30 dias ininterruptos. Poucos chegam aqui. Você é diferente.',
- 'streak', 'streak_days', 30, 500),
+  -- Acuracia
+  ('Perfeicao 5', 'Acumule 5 licoes com 100% de acerto.', 'accuracy', 'perfect_lessons_streak', 5, 250),
+  ('Precisao Cirurgica', 'Acumule 15 licoes com 100% de acerto.', 'accuracy', 'perfect_lessons_streak', 15, 450),
 
--- Técnica
-('Mestre do ×11',
- 'Domine completamente a multiplicação por 11, incluindo todos os casos com carry.',
- 'technique', 'module_mastered', 1, 150),
-
-('Dois Sistemas',
- 'Inicie módulos em Trachtenberg e Matemática Védica. Você está integrando dois mundos.',
- 'technique', 'systems_started', 2, 200),
-
--- Velocidade
-('Velocista',
- 'Complete seu primeiro Speed Challenge. O relógio começou a correr.',
- 'speed', 'speed_challenge_complete', 1, 100),
-
-('Recorde Pessoal',
- 'Bata seu próprio recorde em um Speed Challenge. Você é sua maior competição.',
- 'speed', 'personal_best', 1, 150),
-
--- Acurácia
-('Perfeição',
- 'Acerte 100% em 5 lições consecutivas. Sem erros, sem desculpas.',
- 'accuracy', 'perfect_lessons_streak', 5, 250),
-
--- XP
-('Mil Pontos',
- 'Acumule 1.000 XP. Você está no caminho para a maestria.',
- 'xp', 'xp_total', 1000, 200),
-
--- Conclusão de fase
-('Fase 1 Conquistada',
- 'Complete toda a Fase 1 — Fundações. Você domina os conceitos base de dois sistemas de cálculo mental.',
- 'completion', 'phase_complete', 1, 300);
+  -- XP
+  ('Mil Pontos', 'Acumule 1.000 XP.', 'xp', 'xp_total', 1000, 200),
+  ('Tres Mil XP', 'Acumule 3.000 XP.', 'xp', 'xp_total', 3000, 350),
+  ('Oito Mil XP', 'Acumule 8.000 XP.', 'xp', 'xp_total', 8000, 600),
+  ('Lenda em Formacao', 'Acumule 15.000 XP e alcance o patamar de elite.', 'xp', 'xp_total', 15000, 900);

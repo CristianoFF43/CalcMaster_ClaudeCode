@@ -15,6 +15,21 @@ interface AchievementRow {
   rule_value: number
 }
 
+interface ModuleRow {
+  id: string
+  phase: number
+  system: string
+}
+
+interface ProgressRow {
+  status: string
+  module_id: string | null
+}
+
+interface XPReasonRow {
+  reason: string
+}
+
 interface MasteryCheckRow {
   accuracy: number | null
   is_mixed_session: boolean
@@ -29,9 +44,8 @@ export async function awardXP(
   referenceId?: string,
   bonusReason?: keyof typeof XP_RULES
 ): Promise<XPGainEvent> {
-  const baseAmount  = XP_RULES[reason]
+  const baseAmount = XP_RULES[reason]
   const bonusAmount = bonusReason ? XP_RULES[bonusReason] : 0
-  const totalAmount = baseAmount + bonusAmount
 
   // Verifica streak para multiplicador
   const { data: profile } = await supabase
@@ -44,15 +58,29 @@ export async function awardXP(
     ? getStreakMultiplier(profile?.streak_current ?? 0)
     : 1
 
-  const finalAmount = Math.round(totalAmount * multiplier)
+  const finalBaseAmount = Math.round(baseAmount * multiplier)
+  const finalBonusAmount = bonusReason
+    ? Math.round(bonusAmount * multiplier)
+    : 0
+  const finalAmount = finalBaseAmount + finalBonusAmount
 
-  // Insere transação
+  // Insere transacao base
   await (supabase as any).from('xp_transactions').insert({
     user_id: userId,
-    amount: finalAmount,
+    amount: finalBaseAmount,
     reason,
     reference_id: referenceId ?? null,
   })
+
+  // Insere bonus como evento proprio para manter rastreabilidade por reason
+  if (bonusReason && finalBonusAmount > 0) {
+    await (supabase as any).from('xp_transactions').insert({
+      user_id: userId,
+      amount: finalBonusAmount,
+      reason: bonusReason,
+      reference_id: referenceId ?? null,
+    })
+  }
 
   // Atualiza xp_total e level no profile
   const newXP    = (profile?.xp_total ?? 0) + finalAmount
@@ -66,7 +94,7 @@ export async function awardXP(
   return {
     amount: finalAmount,
     reason,
-    bonusAmount: bonusAmount > 0 ? Math.round(bonusAmount * multiplier) : undefined,
+    bonusAmount: finalBonusAmount > 0 ? finalBonusAmount : undefined,
     bonusReason,
   }
 }
@@ -144,30 +172,68 @@ export async function updateStreak(userId: string): Promise<{
 
 export async function checkAndUnlockAchievements(userId: string): Promise<string[]> {
   // Busca conquistas disponíveis e já desbloqueadas
-  const [achievementsRes, unlockedRes, profileRes, progressRes] = await Promise.all([
+  const [achievementsRes, unlockedRes, profileRes, progressRes, modulesRes, xpRes] = await Promise.all([
     supabase.from('achievements').select('*').eq('is_active', true),
     supabase.from('user_achievements').select('achievement_id').eq('user_id', userId),
     supabase.from('profiles').select('xp_total, streak_current').eq('id', userId).single(),
     supabase.from('user_progress').select('status, module_id').eq('user_id', userId),
+    supabase.from('modules').select('id, phase, system').eq('is_published', true),
+    supabase
+      .from('xp_transactions')
+      .select('reason')
+      .eq('user_id', userId)
+      .in('reason', ['speed_challenge', 'speed_personal_best', 'perfect_score']),
   ])
 
   const achievements    = (achievementsRes.data ?? []) as AchievementRow[]
   const unlocked        = new Set((unlockedRes.data ?? []).map(u => u.achievement_id))
   const profile         = profileRes.data
-  const progress        = progressRes.data ?? []
+  const progress        = (progressRes.data ?? []) as ProgressRow[]
+  const modules         = (modulesRes.data ?? []) as ModuleRow[]
+  const xpRows          = (xpRes.data ?? []) as XPReasonRow[]
 
-  const lessonsComplete     = progress.filter(p => p.status === 'completed' || p.status === 'mastered').length
-  const modulesMastered     = progress.filter(p => p.status === 'mastered').length
-  const phasesComplete      = 0 // simplificado — calcular por fase se necessário
+  const moduleById = new Map(modules.map(m => [m.id, m]))
+  const completedModuleIds = new Set<string>()
+  const masteredModuleIds = new Set<string>()
+  const startedSystems = new Set<string>()
+
+  for (const p of progress) {
+    if (!p.module_id) continue
+    const mod = moduleById.get(p.module_id)
+    if (!mod) continue
+
+    if (p.status === 'completed' || p.status === 'mastered') {
+      completedModuleIds.add(p.module_id)
+    }
+    if (p.status === 'mastered') {
+      masteredModuleIds.add(p.module_id)
+    }
+    if (p.status === 'in_progress' || p.status === 'completed' || p.status === 'mastered') {
+      startedSystems.add(mod.system)
+    }
+  }
+
+  let phasesComplete = 0
+  for (const phase of [1, 2, 3, 4] as const) {
+    const phaseModules = modules.filter(m => m.phase === phase)
+    if (phaseModules.length === 0) continue
+    if (phaseModules.every(m => completedModuleIds.has(m.id))) {
+      phasesComplete += 1
+    }
+  }
+
+  const speedChallenges = xpRows.filter(r => r.reason === 'speed_challenge').length
+  const personalBests = xpRows.filter(r => r.reason === 'speed_personal_best').length
+  const perfectLessons = xpRows.filter(r => r.reason === 'perfect_score').length
 
   const userStats = {
-    lessonsComplete,
+    lessonsComplete:      completedModuleIds.size,
     streakDays:           profile?.streak_current ?? 0,
-    moduleMastered:       modulesMastered,
-    systemsStarted:       2, // simplificado
-    speedChallenges:      0, // a ser implementado
-    personalBests:        0,
-    perfectLessonsStreak: 0,
+    moduleMastered:       masteredModuleIds.size,
+    systemsStarted:       startedSystems.size,
+    speedChallenges,
+    personalBests,
+    perfectLessonsStreak: perfectLessons,
     xpTotal:              profile?.xp_total ?? 0,
     phasesComplete,
   }

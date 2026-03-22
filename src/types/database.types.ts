@@ -285,14 +285,14 @@ export interface Database {
           id: string
           user_id: string
           amount: number
-          reason: 'lesson_complete' | 'module_complete' | 'streak_bonus' | 'speed_challenge' | 'perfect_score' | 'review_complete' | 'achievement_unlock' | 'technique_pick_correct'
+          reason: 'lesson_complete' | 'module_complete' | 'streak_daily' | 'speed_challenge' | 'speed_personal_best' | 'perfect_score' | 'review_complete' | 'achievement_unlock' | 'technique_pick_correct'
           reference_id: string | null
           created_at: string
         }
         Insert: {
           user_id: string
           amount: number
-          reason: 'lesson_complete' | 'module_complete' | 'streak_bonus' | 'speed_challenge' | 'perfect_score' | 'review_complete' | 'achievement_unlock' | 'technique_pick_correct'
+          reason: 'lesson_complete' | 'module_complete' | 'streak_daily' | 'speed_challenge' | 'speed_personal_best' | 'perfect_score' | 'review_complete' | 'achievement_unlock' | 'technique_pick_correct'
           reference_id?: string | null
         }
         Update: never
