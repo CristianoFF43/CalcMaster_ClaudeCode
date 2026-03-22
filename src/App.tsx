@@ -25,6 +25,7 @@ import AdminPage        from '@/pages/admin/AdminPage'
 
 export default function App() {
   return (
+    <>
     <AuthProvider>
     <BrowserRouter>
       <Routes>
@@ -56,5 +57,6 @@ export default function App() {
     </BrowserRouter>
     </AuthProvider>
     <Analytics />
+    </>
   )
 }
