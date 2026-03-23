@@ -8,7 +8,9 @@
       "Bash(find d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/node_modules/@supabase/postgrest-js -name *.d.ts)",
       "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
       "mcp__plugin_context-mode_context-mode__ctx_execute_file",
-      "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/.gitignore\":*)"
+      "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/.gitignore\":*)",
+      "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/supabase/email-templates/magic-link.html\":*)",
+      "mcp__plugin_context-mode_context-mode__ctx_search"
     ]
   }
 }
