@@ -445,6 +445,14 @@ const TECHNIQUE_MAP: Record<string, {
   x3:  { multiplier: 3,  calculateSteps: calculateX3Steps  },
 }
 
+export const GENERATED_TECHNIQUES = Object.freeze(
+  Object.keys(TECHNIQUE_MAP) as Technique[]
+)
+
+export function supportsGeneratedExercises(technique: Technique): boolean {
+  return technique in TECHNIQUE_MAP
+}
+
 // ─── Gerador principal ─────────────────────────────────────
 
 export function generateExercise(

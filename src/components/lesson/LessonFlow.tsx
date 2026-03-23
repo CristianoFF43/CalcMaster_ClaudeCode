@@ -4,11 +4,12 @@
 // 1. Teoria  2. Guiado  3. fill_step  4. full_answer  5. Speed
 // ============================================================
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { generateSession, generateExercise } from '@/lib/exercise-generator'
+import { generateSession, generateExercise, supportsGeneratedExercises } from '@/lib/exercise-generator'
 import type { ExerciseConfig, GeneratedExercise, Technique } from '@/types/exercise.types'
+import { CURRICULUM } from '@/constants/curriculum'
 import ExerciseRenderer from './ExerciseRenderer'
 import XPFloatAnimation from '@/components/gamification/XPFloatAnimation'
 import AchievementModal from '@/components/gamification/AchievementModal'
@@ -26,6 +27,13 @@ interface LessonFlowProps {
 }
 
 type LessonStage = 'intro' | 'guided' | 'fill_step' | 'full_answer' | 'speed' | 'complete'
+const EXERCISES_PER_STAGE = 3
+
+export function getLessonStageSequence(hasGeneratedExercises: boolean): LessonStage[] {
+  return hasGeneratedExercises
+    ? ['intro', 'guided', 'fill_step', 'full_answer', 'speed', 'complete']
+    : ['intro', 'guided', 'fill_step', 'full_answer', 'complete']
+}
 
 // Theory content per technique
 const THEORY: Record<string, { title: string; rules: string[]; example: string; tip: string }> = {
@@ -154,7 +162,23 @@ const THEORY: Record<string, { title: string; rules: string[]; example: string; 
 }
 
 function getTheory(technique: string) {
-  return THEORY[technique] ?? THEORY.default
+  if (THEORY[technique]) return THEORY[technique]
+
+  const curriculumModule = CURRICULUM.find(m => m.technique === technique)
+  if (curriculumModule) {
+    return {
+      title: curriculumModule.title,
+      rules: [
+        curriculumModule.description,
+        'Pratique em blocos curtos e valide cada resultado antes de acelerar.',
+        'Combine com revisao ativa para consolidar memorizacao da tecnica.',
+      ],
+      example: `Tecnica: ${curriculumModule.technique} | Sistema: ${curriculumModule.system}`,
+      tip: 'Foque em consistencia primeiro; velocidade vem com repeticao correta.',
+    }
+  }
+
+  return THEORY.default
 }
 
 export default function LessonFlow({
@@ -174,29 +198,54 @@ export default function LessonFlow({
   const [correctAnswers, setCorrectAnswers] = useState(0)
   const [showXP, setShowXP] = useState(false)
   const [lastXP, setLastXP] = useState(0)
+  const advancingRef = useRef(false)
   const [achievement, setAchievement] = useState<{
     id: string; title: string; description: string; icon: string; xpBonus: number
   } | null>(null)
+
+  const hasGeneratedExercises = supportsGeneratedExercises(technique)
 
   const [exercises, setExercises] = useState<GeneratedExercise[]>(() =>
     generateInitialExercises(technique, 'guided')
   )
 
-  const stageSequence: LessonStage[] = ['intro', 'guided', 'fill_step', 'full_answer', 'speed', 'complete']
+  const stageSequence: LessonStage[] = useMemo(
+    () => getLessonStageSequence(hasGeneratedExercises),
+    [hasGeneratedExercises]
+  )
   const stageLabels: Record<LessonStage, string> = {
-    intro:       '① Teoria',
-    guided:      '② Guiado',
-    fill_step:   '③ Preencha',
-    full_answer: '④ Resposta',
-    speed:       '⑤ Speed',
-    complete:    'Completo',
+    intro: '1 Teoria',
+    guided: '2 Guiado',
+    fill_step: '3 Preencha',
+    full_answer: '4 Resposta',
+    speed: '5 Speed',
+    complete: 'Completo',
   }
-  const stageIndex = stageSequence.indexOf(stage)
+  const stageIndexRaw = stageSequence.indexOf(stage)
+  const stageIndex = stageIndexRaw === -1 ? 0 : stageIndexRaw
   const progressPercent = ((stageIndex) / (stageSequence.length - 1)) * 100
 
-  const EXERCISES_PER_STAGE = 3
+  const practiceStages: LessonStage[] = stageSequence.filter(s => s !== 'intro' && s !== 'complete')
+  const stagePracticeIndex = Math.max(0, practiceStages.indexOf(stage))
+  const safeStageProgress = Math.min(stageProgress, EXERCISES_PER_STAGE - 1)
+  const conceptCards = useMemo(() => getConceptCardsForTechnique(technique), [technique])
+  const conceptCardIndex = stagePracticeIndex * EXERCISES_PER_STAGE + safeStageProgress
 
+  useEffect(() => {
+    advancingRef.current = false
+    setStage('intro')
+    setStageProgress(0)
+    setTotalXP(0)
+    setWrongCount(0)
+    setTotalAnswers(0)
+    setCorrectAnswers(0)
+    setShowXP(false)
+    setLastXP(0)
+    setAchievement(null)
+    setExercises(generateInitialExercises(technique, 'guided'))
+  }, [technique])
   const advanceStage = useCallback(() => {
+    advancingRef.current = false
     const nextIdx = stageIndex + 1
     if (nextIdx >= stageSequence.length - 1) {
       const acc = totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 100
@@ -212,6 +261,8 @@ export default function LessonFlow({
   }, [stageIndex, stageSequence, totalXP, totalAnswers, correctAnswers, technique, onComplete])
 
   const handleCorrect = useCallback((xpEarned: number) => {
+    if (advancingRef.current) return
+
     const bonusXP = Math.round(xpEarned * streakMultiplier)
     setTotalXP(prev => prev + bonusXP)
     setLastXP(bonusXP)
@@ -222,8 +273,11 @@ export default function LessonFlow({
 
     setStageProgress(prev => {
       const next = prev + 1
-      if (next >= EXERCISES_PER_STAGE) {
-        setTimeout(advanceStage, 800)
+      if (next >= EXERCISES_PER_STAGE && !advancingRef.current) {
+        advancingRef.current = true
+        setTimeout(() => {
+          advanceStage()
+        }, 500)
       }
       return next
     })
@@ -234,7 +288,7 @@ export default function LessonFlow({
     setTotalAnswers(t => t + 1)
   }, [])
 
-  const currentExercise = exercises[Math.min(stageProgress, exercises.length - 1)]
+  const currentExercise = exercises[Math.min(safeStageProgress, exercises.length - 1)]
 
   const theory = getTheory(technique)
 
@@ -328,8 +382,8 @@ export default function LessonFlow({
                       key={i}
                       style={{
                         ...styles.exerciseDot,
-                        ...(i < stageProgress ? styles.exerciseDotDone : {}),
-                        ...(i === stageProgress ? styles.exerciseDotActive : {}),
+                        ...(i < safeStageProgress ? styles.exerciseDotDone : {}),
+                        ...(i === safeStageProgress ? styles.exerciseDotActive : {}),
                       }}
                     />
                   ))}
@@ -345,16 +399,16 @@ export default function LessonFlow({
               {currentExercise ? (
                 <ExerciseRenderer
                   exercise={currentExercise}
-                  mode={stage === 'speed' ? 'speed' : stage}
+                  mode={stage === 'speed' ? 'speed' : (stage as 'guided' | 'fill_step' | 'full_answer')}
                   onCorrect={handleCorrect}
                   onWrong={handleWrong}
                   multiplier={streakMultiplier}
                 />
               ) : (
                 // Cartões de conceito para técnicas sem exercícios numéricos (ex: vocabulary)
-                <VocabularyConceptCard
-                  technique={technique}
-                  cardIndex={stageProgress}
+                <ConceptCard
+                  cards={conceptCards}
+                  cardIndex={conceptCardIndex}
                   stage={stage}
                   onConfirm={() => handleCorrect(10)}
                 />
@@ -427,55 +481,103 @@ export default function LessonFlow({
 // ─── Cartões de conceito para módulos sem exercícios numéricos ────────────
 const VOCAB_CARDS: Array<{ icon: string; title: string; body: string; example: string }> = [
   {
-    icon: '👉',
+    icon: 'V',
     title: 'Vizinho',
-    body: 'O VIZINHO de um dígito é o dígito imediatamente à sua DIREITA. O vizinho do dígito mais à direita é sempre 0 (não existe nada à direita).',
-    example: 'No número 4 7 3:\nvizinho(4) = 7   |   vizinho(7) = 3   |   vizinho(3) = 0',
+    body: 'Vizinho e o digito imediatamente a direita. O digito mais a direita sempre tem vizinho 0.',
+    example: 'Numero 473: vizinho(4)=7, vizinho(7)=3, vizinho(3)=0.',
   },
   {
-    icon: '½',
-    title: 'Meio-Vizinho & Regra do Ímpar',
-    body: 'MEIO-VIZINHO = piso(vizinho ÷ 2). Descarte a parte decimal.\nREGRA DO ÍMPAR: se o DÍGITO ATUAL for ímpar, some +5 ao resultado da posição.',
-    example: 'Meio-vizinhos: 4→2 | 5→2 | 6→3 | 7→3 | 8→4 | 9→4\nDígito 7 (ímpar) → +5 | Dígito 6 (par) → não soma',
+    icon: 'M',
+    title: 'Meio-vizinho',
+    body: 'Meio-vizinho = piso(vizinho/2). Se vizinho for impar, descarte a parte decimal.',
+    example: '6->3, 7->3, 8->4, 9->4.',
   },
   {
-    icon: '0️⃣',
+    icon: 'L',
     title: 'Leading Zero',
-    body: 'Todo número tem um zero imaginário à ESQUERDA. Esse "leading zero" participa do cálculo na posição final (mais à esquerda), onde o dígito é 0 e o vizinho é o primeiro dígito real.',
-    example: 'O número 473 é tratado como [0] 4 7 3\nÚltima posição: dígito=0, vizinho=4',
+    body: 'Todo numero e tratado com um zero imaginario a esquerda para calcular o passo final.',
+    example: '473 vira [0]473.',
   },
   {
-    icon: '🔄',
-    title: 'Revisão: Vizinho na Prática',
-    body: 'Identifique rapidamente os vizinhos de cada posição. Lembre-se: você sempre percorre o número da DIREITA para a ESQUERDA.',
-    example: 'Número 582:\n→ pos 0: dígito=2, vizinho=0\n→ pos 1: dígito=8, vizinho=2\n→ pos 2: dígito=5, vizinho=8\n→ pos 3 (leading zero): dígito=0, vizinho=5',
+    icon: '+5',
+    title: 'Regra do Impar',
+    body: 'Se o digito atual for impar, some +5 ao resultado da posicao.',
+    example: 'Digito 7 -> soma +5. Digito 6 -> nao soma +5.',
   },
   {
-    icon: '✅',
-    title: 'Revisão: Meio-Vizinho na Prática',
-    body: 'Para calcular o meio-vizinho com rapidez: se o vizinho for par, divida por 2. Se for ímpar, subtraia 1 e divida por 2.',
-    example: 'vizinho=9 → (9-1)/2 = 4\nvizinho=7 → (7-1)/2 = 3\nvizinho=6 → 6/2 = 3\nvizinho=4 → 4/2 = 2',
+    icon: 'R1',
+    title: 'Revisao: vizinhos',
+    body: 'Treine a leitura de vizinhos da direita para a esquerda antes de calcular.',
+    example: '582: pos0(2,0), pos1(8,2), pos2(5,8), pos3(0,5).',
   },
   {
-    icon: '⚡',
-    title: 'Regra do Ímpar — Treine Mentalmente',
-    body: 'A Regra do Ímpar (+5) é automática: antes de calcular qualquer posição, verifique se o DÍGITO ATUAL é ímpar. Se sim, já começa com +5.',
-    example: 'Dígitos ímpares: 1, 3, 5, 7, 9 → sempre +5\nDígitos pares:  0, 2, 4, 6, 8 → sem bônus\n\nExemplo: dígito=7, meio-vizinho=3 → resultado base = 3+5 = 8',
+    icon: 'R2',
+    title: 'Revisao: meio-vizinhos',
+    body: 'Se o vizinho for par, divida por 2. Se for impar, subtraia 1 e depois divida por 2.',
+    example: '9->4, 7->3, 6->3, 4->2.',
+  },
+  {
+    icon: 'C',
+    title: 'Checklist Mental',
+    body: 'Ordem do passo: digito atual, vizinho, meio-vizinho, regra do impar, carry.',
+    example: 'Fluxo: digito -> vizinho -> regra -> carry -> escreve.',
+  },
+  {
+    icon: 'K',
+    title: 'Carry sem confusao',
+    body: 'Se o resultado da posicao for 10+, escreva a unidade e carregue a dezena.',
+    example: '14: escreve 4 e carrega 1.',
+  },
+  {
+    icon: 'GO',
+    title: 'Meta da licao',
+    body: 'Objetivo: identificar impar/par e vizinho sem hesitar antes de entrar nas tecnicas.',
+    example: 'Consistencia primeiro, velocidade depois.',
   },
 ]
 
-function VocabularyConceptCard({
-  technique: _technique,
+function getConceptCardsForTechnique(technique: Technique): Array<{ icon: string; title: string; body: string; example: string }> {
+  if (technique === 'vocabulary') return VOCAB_CARDS
+
+  const theory = getTheory(technique)
+  return [
+    {
+      icon: 'i',
+      title: theory.title,
+      body: 'Visao geral da tecnica e quando aplicar no calculo mental.',
+      example: theory.example,
+    },
+    ...theory.rules.map((rule, idx) => ({
+      icon: idx % 2 === 0 ? 'R' : '!',
+      title: `Regra ${idx + 1}`,
+      body: rule,
+      example: theory.example,
+    })),
+    {
+      icon: 'TIP',
+      title: 'Dica Pratica',
+      body: theory.tip,
+      example: theory.example,
+    },
+  ]
+}
+
+function ConceptCard({
+  cards,
   cardIndex,
   stage: _stage,
   onConfirm,
 }: {
-  technique: Technique
+  cards: Array<{ icon: string; title: string; body: string; example: string }>
   cardIndex: number
   stage: LessonStage
   onConfirm: () => void
 }) {
-  const card = VOCAB_CARDS[cardIndex % VOCAB_CARDS.length]
+  const safeCards = cards.length > 0
+    ? cards
+    : [{ icon: 'INFO', title: 'Conceito', body: 'Conteudo em preparacao.', example: 'Continue para avancar.' }]
+  const safeIndex = Math.min(cardIndex, safeCards.length - 1)
+  const card = safeCards[safeIndex]
   return (
     <motion.div
       key={cardIndex}
@@ -543,6 +645,10 @@ function VocabularyConceptCard({
 }
 
 function generateInitialExercises(technique: Technique, stage: LessonStage): GeneratedExercise[] {
+  if (!supportsGeneratedExercises(technique)) {
+    return []
+  }
+
   const config: ExerciseConfig = {
     technique,
     difficulty: stage === 'speed' ? 3 : 2,
@@ -556,12 +662,12 @@ function generateInitialExercises(technique: Technique, stage: LessonStage): Gen
     : 'full_answer'
 
   try {
-    return generateSession(config, 5, type as GeneratedExercise['type'])
+    return generateSession(config, EXERCISES_PER_STAGE, type as GeneratedExercise['type'])
   } catch {
     // Fallback: generate one at a time
     const exs: GeneratedExercise[] = []
     const used: number[] = []
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < EXERCISES_PER_STAGE; i++) {
       try {
         const ex = generateExercise({ ...config, excludeNumbers: used }, type as GeneratedExercise['type'])
         exs.push(ex)
@@ -865,3 +971,4 @@ const styles: Record<string, React.CSSProperties> = {
     transition: 'all 0.15s',
   },
 }
+

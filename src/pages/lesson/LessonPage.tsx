@@ -42,6 +42,15 @@ export default function LessonPage() {
     )
   }
 
+  const lessonIndex = parseInt(lessonId, 10)
+  if (Number.isNaN(lessonIndex) || lessonIndex < 0 || lessonIndex >= module.stageCount) {
+    return (
+      <AppShell>
+        <div style={styles.error}>Lição inválida para este módulo.</div>
+      </AppShell>
+    )
+  }
+
   // Access check por tier: started <= pro <= plus (admin sempre livre)
   const requiredPlan = getRequiredPlanForTechnique(module.technique)
   if (!isAdmin && !hasPlanAccess(plan, requiredPlan)) {
@@ -49,7 +58,6 @@ export default function LessonPage() {
     return null
   }
 
-  const lessonIndex = parseInt(lessonId, 10)
   const multiplierMap: Record<string, number> = {
     x11: 11, x12: 12, x6: 6, x7: 7,
     x5: 5, x9: 9, x8: 8, x4: 4, x3: 3,

@@ -34,11 +34,21 @@ export default function ExerciseRenderer({
   const [currentStepIdx, setCurrentStepIdx] = useState(0)
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
   const [attempts, setAttempts] = useState(0)
+  const [isLocked, setIsLocked] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    setInputValue('')
+    setFeedback({ isCorrect: null })
+    setCurrentStepIdx(0)
+    setCompletedSteps([])
+    setAttempts(0)
+    setIsLocked(false)
+  }, [exercise.id, mode])
+
+  useEffect(() => {
     inputRef.current?.focus()
-  }, [currentStepIdx])
+  }, [exercise.id, currentStepIdx, mode])
 
   const baseXP = 10
   const maxXP = baseXP * multiplier
@@ -46,6 +56,7 @@ export default function ExerciseRenderer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (isLocked) return
     const val = parseInt(inputValue.trim(), 10)
     if (isNaN(val)) return
 
@@ -54,6 +65,7 @@ export default function ExerciseRenderer({
       setAttempts(a => a + 1)
       if (result.isCorrect) {
         setFeedback({ isCorrect: true })
+        setIsLocked(true)
         setTimeout(() => onCorrect(xpWithPenalty), 600)
       } else {
         setFeedback({
@@ -77,6 +89,7 @@ export default function ExerciseRenderer({
       if (result.isCorrect) {
         setFeedback({ isCorrect: true })
         setCompletedSteps(prev => [...prev, stepIdx])
+        setIsLocked(true)
         setTimeout(() => onCorrect(xpWithPenalty), 600)
       } else {
         setFeedback({
@@ -98,12 +111,15 @@ export default function ExerciseRenderer({
         setCompletedSteps(prev => [...prev, currentStepIdx])
 
         if (currentStepIdx + 1 < exercise.steps.length) {
+          setIsLocked(true)
           setTimeout(() => {
             setCurrentStepIdx(i => i + 1)
             setFeedback({ isCorrect: null })
             setInputValue('')
+            setIsLocked(false)
           }, 700)
         } else {
+          setIsLocked(true)
           setTimeout(() => onCorrect(xpWithPenalty), 800)
         }
       } else {
@@ -216,6 +232,7 @@ export default function ExerciseRenderer({
               setFeedback({ isCorrect: null })
             }}
             onKeyDown={handleKeyDown}
+            disabled={isLocked}
             placeholder={mode === 'full_answer' || mode === 'speed'
               ? `${operandA} × ${operandB} =`
               : `dígito na posição ${mode === 'fill_step'
@@ -234,6 +251,7 @@ export default function ExerciseRenderer({
           />
           <motion.button
             type="submit"
+            disabled={isLocked}
             style={styles.submitBtn}
             whileTap={{ scale: 0.95 }}
             whileHover={{ boxShadow: '0 0 20px rgba(124,58,237,0.5)' }}
