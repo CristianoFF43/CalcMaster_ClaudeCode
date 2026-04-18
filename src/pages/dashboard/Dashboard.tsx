@@ -13,6 +13,7 @@ import { useSpacedRepetition } from '@/hooks/useSpacedRepetition'
 import { useDailyProgress } from '@/hooks/useDailyProgress'
 import { useCurrentModule } from '@/hooks/useCurrentModule'
 import CreatePasswordBanner from '@/components/dashboard/CreatePasswordBanner'
+import MethodsIntroCard from '@/components/dashboard/MethodsIntroCard'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 const SYSTEM_LABELS: Record<string, string> = {
@@ -98,6 +99,9 @@ export default function Dashboard() {
             )}
           </motion.div>
         </motion.div>
+
+        {/* ── Introdução aos Métodos ── */}
+        <MethodsIntroCard />
 
         {/* ── Banner de revisões vencidas ── */}
         {hasDueReviews && (
