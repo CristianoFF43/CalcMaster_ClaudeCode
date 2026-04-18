@@ -12,6 +12,8 @@ export const XP_RULES = {
   streak_daily:            10,   // × multiplicador de streak
   achievement_unlock:     100,
   technique_pick_correct:  15,
+  phase_quiz_complete:    100,   // base — escalonado externamente por accuracy%
+  phase_quiz_time_bonus:   20,   // bônus por terminar com tempo sobrando
 } as const
 
 export type XPReason = keyof typeof XP_RULES

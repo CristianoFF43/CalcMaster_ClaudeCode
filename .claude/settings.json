@@ -10,7 +10,12 @@
       "mcp__plugin_context-mode_context-mode__ctx_execute_file",
       "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/.gitignore\":*)",
       "Bash(\"d:/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/supabase/email-templates/magic-link.html\":*)",
-      "mcp__plugin_context-mode_context-mode__ctx_search"
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "Read(//d/NEG/u00d3CIOS/AUTOMA/u00c7/u00d5ES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/**)",
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)"
     ]
   }
 }

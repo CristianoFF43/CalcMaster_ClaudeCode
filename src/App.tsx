@@ -22,6 +22,7 @@ import AchievementsPage from '@/pages/achievements/AchievementsPage'
 import ProfilePage      from '@/pages/profile/ProfilePage'
 import PaywallPage      from '@/pages/paywall/PaywallPage'
 import AdminPage        from '@/pages/admin/AdminPage'
+import PhaseQuizPage   from '@/pages/phase-quiz/PhaseQuizPage'
 
 export default function App() {
   return (
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/lesson/:moduleId/:lessonId" element={<ProtectedRoute><LessonPage /></ProtectedRoute>} />
         <Route path="/challenge/:moduleId"        element={<ProtectedRoute><ChallengePage /></ProtectedRoute>} />
         <Route path="/review"                     element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />
+        <Route path="/phase-quiz/:phase"          element={<ProtectedRoute><PhaseQuizPage /></ProtectedRoute>} />
 
         {/* Admin — requer role admin */}
         <Route path="/admin/*" element={<ProtectedRoute requireAdmin><AdminPage /></ProtectedRoute>} />

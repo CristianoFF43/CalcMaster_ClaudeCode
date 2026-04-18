@@ -270,6 +270,13 @@ export default function SkillTreePage() {
   const isNarrow = useIsMobile(430)
   const [selected, setSelected] = useState<ModuleDefinition | null>(null)
 
+  const F1_FREE_TECHNIQUES = ['vocabulary', 'x11', 'x12', 'nikhilam_complement', 'ekadhikena']
+  const f1CompletedCount = F1_FREE_TECHNIQUES.filter(t => {
+    const s = getModuleStatus(t)
+    return s === 'completed' || s === 'mastered'
+  }).length
+  const f1QuizUnlocked = f1CompletedCount >= 4
+
   return (
     <AppShell>
       <div style={{ ...styles.page, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 14px') : '32px 32px', gap: isMobile ? 14 : 20 }}>
@@ -419,6 +426,39 @@ export default function SkillTreePage() {
             />
           )}
         </AnimatePresence>
+
+        {/* Simulado F1 — banner abaixo do mapa */}
+        <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: isMobile ? 8 : 12 }}>
+          {f1QuizUnlocked ? (
+            <button
+              onClick={() => navigate('/phase-quiz/1')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: isMobile ? '10px 20px' : '12px 28px',
+                background: 'linear-gradient(135deg, #7c3aed, #6d28d9)',
+                border: '1.5px solid rgba(167,139,250,0.4)',
+                borderRadius: 10, color: '#fff',
+                fontSize: isMobile ? 14 : 15, fontWeight: 700, cursor: 'pointer',
+                boxShadow: '0 0 20px rgba(124,58,237,0.35)',
+              }}
+            >
+              <span>⚡</span>
+              <span>Simulado F1 — Testar conhecimentos</span>
+              <span style={{ color: '#c4b5fd' }}>→</span>
+            </button>
+          ) : (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: isMobile ? '8px 16px' : '10px 22px',
+              background: 'rgba(39,39,42,0.6)',
+              border: '1px solid #3f3f46',
+              borderRadius: 999, color: '#71717a', fontSize: 13,
+            }}>
+              <span>🔒</span>
+              <span>Simulado F1 — {f1CompletedCount}/5 módulos concluídos para desbloquear</span>
+            </div>
+          )}
+        </div>
       </div>
     </AppShell>
   )
