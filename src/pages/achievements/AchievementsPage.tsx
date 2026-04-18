@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useAchievements } from '@/hooks/useAchievements'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import AppShell from '@/components/layout/AppShell'
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -18,19 +19,23 @@ export default function AchievementsPage() {
   const { user } = useAuth()
   const { unlocked: unlockedArr, all, isLoading } = useAchievements(user?.id)
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
 
   const unlockedIds = unlockedArr.map(a => a.id)
   const unlocked = all.filter(a => unlockedIds.includes(a.id))
   const locked   = all.filter(a => !unlockedIds.includes(a.id))
 
+  const hPad = isNarrow ? '12px' : isMobile ? '16px' : '32px'
+
   return (
     <AppShell>
       <div style={styles.root}>
         {/* Header */}
-        <div style={styles.header}>
+        <div style={{ ...styles.header, padding: `20px ${hPad}` }}>
           <button onClick={() => navigate('/dashboard')} style={styles.backBtn}>← Início</button>
           <div style={styles.headerInfo}>
-            <h1 style={styles.title}>Conquistas</h1>
+            <h1 style={{ ...styles.title, fontSize: isMobile ? 20 : 24 }}>Conquistas</h1>
             <span style={styles.subtitle}>
               {unlocked.length} / {all.length} desbloqueadas
             </span>
@@ -38,9 +43,9 @@ export default function AchievementsPage() {
         </div>
 
         {/* Progress ring summary */}
-        <div style={styles.summary}>
+        <div style={{ ...styles.summary, padding: `20px ${hPad}` }}>
           <div style={styles.summaryRing}>
-            <svg width="80" height="80" viewBox="0 0 80 80">
+            <svg width={isMobile ? 64 : 80} height={isMobile ? 64 : 80} viewBox="0 0 80 80">
               <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
               <circle
                 cx="40" cy="40" r="34"
@@ -60,7 +65,9 @@ export default function AchievementsPage() {
             </svg>
           </div>
           <div style={styles.summaryText}>
-            <div style={styles.summaryBig}>{Math.round((unlocked.length / all.length) * 100)}%</div>
+            <div style={{ ...styles.summaryBig, fontSize: isMobile ? 26 : 32 }}>
+              {Math.round((unlocked.length / all.length) * 100)}%
+            </div>
             <div style={styles.summaryLabel}>completo</div>
           </div>
         </div>
@@ -68,25 +75,41 @@ export default function AchievementsPage() {
         {isLoading ? (
           <div style={styles.loading}>Carregando…</div>
         ) : (
-          <div style={styles.sections}>
+          <div style={{ ...styles.sections, padding: `24px ${hPad}` }}>
             {/* Unlocked */}
             {unlocked.length > 0 && (
               <div style={styles.section}>
                 <div style={styles.sectionTitle}>Desbloqueadas</div>
-                <div style={styles.grid}>
+                <div style={{
+                  ...styles.grid,
+                  gridTemplateColumns: isNarrow
+                    ? 'repeat(2, 1fr)'
+                    : 'repeat(auto-fill, minmax(160px, 1fr))',
+                  gap: isMobile ? 8 : 12,
+                }}>
                   {unlocked.map((ach, i) => (
                     <motion.div
                       key={ach.id}
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: i * 0.06, type: 'spring', stiffness: 300 }}
-                      style={styles.achCard}
+                      style={{
+                        ...styles.achCard,
+                        padding: isMobile ? '14px 10px' : '20px 16px',
+                        gap: isMobile ? 6 : 8,
+                      }}
                     >
-                      <div style={styles.achIconWrap}>
-                        <span style={styles.achIcon}>{CATEGORY_ICONS[ach.category] ?? '◆'}</span>
+                      <div style={{
+                        ...styles.achIconWrap,
+                        width: isMobile ? 44 : 56,
+                        height: isMobile ? 44 : 56,
+                      }}>
+                        <span style={{ ...styles.achIcon, fontSize: isMobile ? 22 : 28 }}>
+                          {CATEGORY_ICONS[ach.category] ?? '◆'}
+                        </span>
                         <div style={styles.achGlow} />
                       </div>
-                      <div style={styles.achTitle}>{ach.title}</div>
+                      <div style={{ ...styles.achTitle, fontSize: isMobile ? 12 : 14 }}>{ach.title}</div>
                       <div style={styles.achDesc}>{ach.description}</div>
                       {ach.xp_reward > 0 && (
                         <div style={styles.achXP}>+{ach.xp_reward} XP</div>
@@ -102,21 +125,37 @@ export default function AchievementsPage() {
             {locked.length > 0 && (
               <div style={styles.section}>
                 <div style={styles.sectionTitle}>Em progresso</div>
-                <div style={styles.grid}>
+                <div style={{
+                  ...styles.grid,
+                  gridTemplateColumns: isNarrow
+                    ? 'repeat(2, 1fr)'
+                    : 'repeat(auto-fill, minmax(160px, 1fr))',
+                  gap: isMobile ? 8 : 12,
+                }}>
                   {locked.map((ach, i) => (
                     <motion.div
                       key={ach.id}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: (unlocked.length + i) * 0.04 }}
-                      style={{ ...styles.achCard, ...styles.achCardLocked }}
+                      style={{
+                        ...styles.achCard,
+                        ...styles.achCardLocked,
+                        padding: isMobile ? '14px 10px' : '20px 16px',
+                        gap: isMobile ? 6 : 8,
+                      }}
                     >
-                      <div style={{ ...styles.achIconWrap, ...styles.achIconLocked }}>
-                        <span style={{ ...styles.achIcon, filter: 'grayscale(1) opacity(0.4)' }}>
+                      <div style={{
+                        ...styles.achIconWrap,
+                        ...styles.achIconLocked,
+                        width: isMobile ? 44 : 56,
+                        height: isMobile ? 44 : 56,
+                      }}>
+                        <span style={{ ...styles.achIcon, fontSize: isMobile ? 22 : 28, filter: 'grayscale(1) opacity(0.4)' }}>
                           {CATEGORY_ICONS[ach.category] ?? '◆'}
                         </span>
                       </div>
-                      <div style={{ ...styles.achTitle, color: '#4B5563' }}>{ach.title}</div>
+                      <div style={{ ...styles.achTitle, fontSize: isMobile ? 12 : 14, color: '#4B5563' }}>{ach.title}</div>
                       <div style={styles.achDesc}>{ach.description}</div>
                       {ach.xp_reward > 0 && (
                         <div style={{ ...styles.achXP, opacity: 0.4 }}>+{ach.xp_reward} XP</div>

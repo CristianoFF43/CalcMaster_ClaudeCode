@@ -54,24 +54,26 @@ const NODE_POSITIONS: Record<string, { x: number; y: number }> = {
   'applications':   { x: 88, y: 86 },
 }
 
-// ── Conexões — malha pedagógica (horizontal + vertical) ───────────────
-// Fluxo visual mais claro para evitar cruzamentos e leitura confusa.
+// ── Conexões — malha poliédrica (diamantes + diagonais alternadas) ─────
+// Padrão: conexões horizontais formam os "anéis" de cada fase;
+// diagonais alternadas entre fases criam facetas triangulares que
+// reproduzem a projeção de um poliedro (icosaedro / geodésica).
 const CONNECTIONS: Array<[string, string]> = [
-  // Horizontal Fase 1 (1→2→3→4→5→6)
+  // ── Horizontal Fase 1 ──────────────────────────────────────────────
   ['vocabulary', 'x11'],
   ['x11', 'x12'],
   ['x12', 'nikhilam_complement'],
   ['nikhilam_complement', 'ekadhikena'],
   ['ekadhikena', 'beejank'],
 
-  // Horizontal Fase 2 (7→8→9→10→11→12)
+  // ── Horizontal Fase 2 ──────────────────────────────────────────────
   ['x6', 'x7'],
   ['x7', 'x5'],
   ['x5', 'nikhilam_mult'],
   ['nikhilam_mult', 'ekanyunena'],
   ['ekanyunena', 'technique_pick'],
 
-  // Horizontal Fase 3 (13→14→15→16→17→18→19)
+  // ── Horizontal Fase 3 ──────────────────────────────────────────────
   ['x9', 'x8'],
   ['x8', 'x4'],
   ['x4', 'x3'],
@@ -79,40 +81,72 @@ const CONNECTIONS: Array<[string, string]> = [
   ['nikhilam_above', 'urdhva_2x2'],
   ['urdhva_2x2', 'yaavadunam'],
 
-  // Horizontal Fase 4 (20→21→22→23→24→25)
+  // ── Horizontal Fase 4 ──────────────────────────────────────────────
   ['two_hand', 'fast_add'],
   ['fast_add', 'urdhva_3x3'],
   ['urdhva_3x3', 'nikhilam_mixed'],
   ['nikhilam_mixed', 'division'],
   ['division', 'applications'],
 
-  // Vertical Fase 1 → Fase 2
-  ['vocabulary', 'x6'],
-  ['x11', 'x7'],
-  ['x12', 'x5'],
-  ['nikhilam_complement', 'nikhilam_mult'],
-  ['ekadhikena', 'ekanyunena'],
-  ['beejank', 'technique_pick'],
+  // ── F1 → F2: diamantes alternados (↘ e ↙ criam facetas triangulares)
+  ['vocabulary',           'x6'],            // âncora esquerda (↓)
+  ['vocabulary',           'x7'],            // ↘
+  ['x11',                  'x6'],            // ↙  △ vocabulary-x11-x6
+  ['x11',                  'x5'],            // ↘
+  ['x12',                  'x7'],            // ↙  △ x11-x12-x7
+  ['x12',                  'nikhilam_mult'], // ↘
+  ['nikhilam_complement',  'x5'],            // ↙  △ x12-nikhilam_complement-x5
+  ['nikhilam_complement',  'ekanyunena'],    // ↘
+  ['ekadhikena',           'nikhilam_mult'], // ↙  △ nikhilam_complement-ekadhikena-nikhilam_mult
+  ['ekadhikena',           'technique_pick'],// ↘
+  ['beejank',              'ekanyunena'],    // ↙  △ ekadhikena-beejank-ekanyunena
+  ['beejank',              'technique_pick'],// âncora direita (↓)
 
-  // Vertical Fase 2 → Fase 3
-  ['x6', 'x9'],
-  ['x7', 'x8'],
-  ['x5', 'x4'],
-  ['nikhilam_mult', 'x3'],
-  ['ekanyunena', 'nikhilam_above'],
-  ['technique_pick', 'urdhva_2x2'],
-  ['technique_pick', 'yaavadunam'],
+  // ── F2 → F3: diamantes alternados ─────────────────────────────────
+  ['x6',           'x9'],            // âncora esquerda (↓)
+  ['x6',           'x8'],            // ↘
+  ['x7',           'x9'],            // ↙  △ x6-x7-x9
+  ['x7',           'x4'],            // ↘
+  ['x5',           'x8'],            // ↙  △ x7-x5-x8
+  ['x5',           'x3'],            // ↘
+  ['nikhilam_mult','x4'],            // ↙  △ x5-nikhilam_mult-x4
+  ['nikhilam_mult','nikhilam_above'],// ↘
+  ['ekanyunena',   'x3'],            // ↙  △ nikhilam_mult-ekanyunena-x3
+  ['ekanyunena',   'urdhva_2x2'],   // ↘
+  ['technique_pick','nikhilam_above'],// ↙  △ ekanyunena-technique_pick-nikhilam_above
+  ['technique_pick','yaavadunam'],   // âncora direita (↘)
 
-  // Vertical Fase 3 → Fase 4
-  ['x9', 'two_hand'],
-  ['x8', 'fast_add'],
-  ['x4', 'urdhva_3x3'],
-  ['x3', 'nikhilam_mixed'],
-  ['nikhilam_above', 'division'],
-  ['urdhva_2x2', 'applications'],
-  ['yaavadunam', 'applications'],
-
+  // ── F3 → F4: diamantes alternados ─────────────────────────────────
+  ['x9',           'two_hand'],      // âncora esquerda (↓)
+  ['x9',           'fast_add'],      // ↘
+  ['x8',           'two_hand'],      // ↙  △ x9-x8-two_hand
+  ['x8',           'urdhva_3x3'],   // ↘
+  ['x4',           'fast_add'],      // ↙  △ x8-x4-fast_add
+  ['x4',           'nikhilam_mixed'],// ↘
+  ['x3',           'urdhva_3x3'],   // ↙  △ x4-x3-urdhva_3x3
+  ['x3',           'division'],      // ↘
+  ['nikhilam_above','nikhilam_mixed'],// ↙  △ x3-nikhilam_above-nikhilam_mixed
+  ['nikhilam_above','applications'], // ↘
+  ['urdhva_2x2',   'division'],      // ↙  △ nikhilam_above-urdhva_2x2-division
+  ['urdhva_2x2',   'applications'], // ↘
+  ['yaavadunam',   'applications'],  // âncora direita (↓)
 ]
+
+// Curva de Bézier quadrática suave entre dois pontos do SVG viewBox 0-100.
+// O ponto de controle é deslocado perpendicularmente ao segmento,
+// dando o aspecto orgânico de aresta poliédrica.
+function makeCurvedPath(x1: number, y1: number, x2: number, y2: number): string {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const len = Math.sqrt(dx * dx + dy * dy)
+  if (len === 0) return `M ${x1},${y1} L ${x2},${y2}`
+  const mx = (x1 + x2) / 2
+  const my = (y1 + y2) / 2
+  const curve = Math.min(len * 0.12, 3.5)
+  const px = (-dy / len) * curve
+  const py = (dx / len) * curve
+  return `M ${x1},${y1} Q ${mx + px},${my + py} ${x2},${y2}`
+}
 
 const STATUS_COLORS: Record<NodeStatus, { bg: string; border: string; glow: string }> = {
   locked:      { bg: '#1A1A26', border: 'rgba(255,255,255,0.08)', glow: 'none' },
@@ -257,7 +291,7 @@ export default function SkillTreePage() {
           </div>
         </div>
 
-        <div style={{ ...styles.canvasWrapper, minHeight: isMobile ? 560 : 680 }}>
+        <div style={{ ...styles.canvasWrapper, minHeight: isMobile ? (isNarrow ? 520 : 580) : 680 }}>
           {/* SVG de conexões */}
           <svg
             style={styles.connectionSvg}
@@ -287,14 +321,13 @@ export default function SkillTreePage() {
               const isActive = fromStatus !== 'locked' && toStatus !== 'locked'
 
               return (
-                <line
+                <path
                   key={`${from}-${to}`}
-                  x1={p1.x} y1={p1.y}
-                  x2={p2.x} y2={p2.y}
-                  stroke={isActive ? 'rgba(167,139,250,0.52)' : 'rgba(255,255,255,0.08)'}
-                  strokeWidth={isActive ? '0.42' : '0.22'}
+                  d={makeCurvedPath(p1.x, p1.y, p2.x, p2.y)}
+                  stroke={isActive ? 'rgba(167,139,250,0.55)' : 'rgba(255,255,255,0.07)'}
+                  strokeWidth={isActive ? '0.38' : '0.18'}
                   strokeLinecap="round"
-                  strokeLinejoin="round"
+                  fill="none"
                   filter={isActive ? 'url(#glow)' : undefined}
                 />
               )

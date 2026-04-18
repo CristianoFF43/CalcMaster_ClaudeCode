@@ -13,6 +13,7 @@ import { CURRICULUM } from '@/constants/curriculum'
 import ExerciseRenderer from './ExerciseRenderer'
 import XPFloatAnimation from '@/components/gamification/XPFloatAnimation'
 import AchievementModal from '@/components/gamification/AchievementModal'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface LessonFlowProps {
   moduleId: string
@@ -40,13 +41,13 @@ const THEORY: Record<string, { title: string; rules: string[]; example: string; 
   vocabulary: {
     title: 'Vocabulário Trachtenberg',
     rules: [
-      'VIZINHO: o dígito imediatamente à direita. Em 473: vizinho(7)=3, vizinho(4)=7, vizinho(3)=0.',
-      'LEADING ZERO: todo número tem um zero imaginário à esquerda. 473 → [0]473. Esse zero entra no cálculo final.',
-      'MEIO-VIZINHO: piso(vizinho ÷ 2). vizinho 6→3 | vizinho 7→3 | vizinho 8→4 | vizinho 9→4.',
-      'REGRA DO ÍMPAR (+5): se o DÍGITO ATUAL for ímpar, some +5 ao resultado da posição.',
+      'VIZINHO: o dígito imediatamente à direita de cada posição. O dígito mais à direita do número sempre tem vizinho 0 — não há nada além dele. Em 473: vizinho(4)=7, vizinho(7)=3, vizinho(3)=0.',
+      'LEADING ZERO: todo número ganha um zero imaginário à esquerda antes do cálculo. 473 vira [0]473. Sem esse zero, o último passo seria impossível — é ele que fecha o resultado.',
+      'MEIO-VIZINHO: divida o vizinho por 2 e ignore qualquer decimal (divisão inteira). Par: 6÷2=3, 8÷2=4. Ímpar: 7÷2=3 (descarte o ,5), 9÷2=4 (descarte o ,5). Tabela: 0→0 | 1→0 | 2→1 | 3→1 | 4→2 | 5→2 | 6→3 | 7→3 | 8→4 | 9→4.',
+      'REGRA DO ÍMPAR (+5): em cada posição, olhe para o DÍGITO ATUAL — não o vizinho. Se ele for ímpar (1, 3, 5, 7 ou 9), some +5 ao total daquela posição. Se for par (0, 2, 4, 6, 8), não some nada. Ex.: dígito 7 → ímpar → +5. Dígito 6 → par → +0.',
     ],
-    example: 'Número 37: vizinho(7)=0, vizinho(3)=7. Dígito 3 é ímpar → +5. Meio-vizinho(7)=3.',
-    tip: 'Estes 4 conceitos aparecem em TODAS as técnicas ×5, ×6, ×7, ×4. Domine-os aqui, use para sempre.',
+    example: 'Em 473: vizinho(4)=7 → meio-vizinho=3 | vizinho(7)=3 → meio-vizinho=1 | vizinho(3)=0 → meio-vizinho=0. Dígitos ímpares: 7 e 3 → ambos recebem +5 quando calculados.',
+    tip: 'Esses 4 conceitos são o alicerce de TODAS as técnicas Trachtenberg (×5, ×6, ×7, ×4, ×11, ×12). Domine-os agora e os próximos módulos farão sentido imediato.',
   },
   x11: {
     title: 'Trachtenberg ×11',
@@ -190,6 +191,8 @@ export default function LessonFlow({
   onComplete,
 }: LessonFlowProps) {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const isNarrow = useIsMobile(430)
   const [stage, setStage] = useState<LessonStage>('intro')
   const [stageProgress, setStageProgress] = useState(0)
   const [totalXP, setTotalXP] = useState(0)
@@ -331,9 +334,16 @@ export default function LessonFlow({
         >
           {/* ── Stage: Intro / Theory ── */}
           {stage === 'intro' && (
-            <div style={styles.introCard}>
+            <div style={{
+              ...styles.introCard,
+              padding: isNarrow ? '20px 14px' : isMobile ? '24px 18px' : '32px 28px',
+              gap: isMobile ? 14 : 20,
+            }}>
               <div style={styles.introLabel}>Teoria</div>
-              <h2 style={styles.introTitle}>{theory.title}</h2>
+              <h2 style={{
+                ...styles.introTitle,
+                fontSize: isNarrow ? 19 : isMobile ? 22 : 26,
+              }}>{theory.title}</h2>
 
               <div style={styles.rulesList}>
                 {theory.rules.map((rule, i) => (
@@ -345,23 +355,36 @@ export default function LessonFlow({
                     style={styles.ruleItem}
                   >
                     <span style={styles.ruleNum}>{i + 1}</span>
-                    <span style={styles.ruleText}>{rule}</span>
+                    <span style={{
+                      ...styles.ruleText,
+                      fontSize: isMobile ? 13.5 : 15,
+                    }}>{rule}</span>
                   </motion.div>
                 ))}
               </div>
 
               <div style={styles.exampleBox}>
                 <span style={styles.exampleLabel}>Exemplo</span>
-                <span style={styles.exampleText}>{theory.example}</span>
+                <span style={{
+                  ...styles.exampleText,
+                  fontSize: isMobile ? 12.5 : 14,
+                }}>{theory.example}</span>
               </div>
 
               <div style={styles.tipBox}>
                 <span style={styles.tipIcon}>💡</span>
-                <span style={styles.tipText}>{theory.tip}</span>
+                <span style={{
+                  ...styles.tipText,
+                  fontSize: isMobile ? 13 : 14,
+                }}>{theory.tip}</span>
               </div>
 
               <motion.button
-                style={styles.primaryBtn}
+                style={{
+                  ...styles.primaryBtn,
+                  fontSize: isMobile ? 14 : 15,
+                  padding: isMobile ? '11px 16px' : '13px 20px',
+                }}
                 onClick={() => setStage('guided')}
                 whileHover={{ boxShadow: '0 0 24px rgba(124,58,237,0.5)' }}
                 whileTap={{ scale: 0.97 }}
@@ -483,56 +506,56 @@ const VOCAB_CARDS: Array<{ icon: string; title: string; body: string; example: s
   {
     icon: 'V',
     title: 'Vizinho',
-    body: 'Vizinho e o digito imediatamente a direita. O digito mais a direita sempre tem vizinho 0.',
-    example: 'Numero 473: vizinho(4)=7, vizinho(7)=3, vizinho(3)=0.',
+    body: 'O vizinho de um dígito é o dígito imediatamente à sua direita. O dígito mais à direita do número tem vizinho 0 — pois não existe nada além dele.',
+    example: 'Em 473: vizinho(4)=7, vizinho(7)=3, vizinho(3)=0.',
   },
   {
     icon: 'M',
     title: 'Meio-vizinho',
-    body: 'Meio-vizinho = piso(vizinho/2). Se vizinho for impar, descarte a parte decimal.',
-    example: '6->3, 7->3, 8->4, 9->4.',
+    body: 'Meio-vizinho = vizinho ÷ 2, ignorando qualquer decimal (divisão inteira). Vizinho par → divida normalmente. Vizinho ímpar → descarte o ",5".',
+    example: 'Tabela: 0→0 | 1→0 | 2→1 | 3→1 | 4→2 | 5→2 | 6→3 | 7→3 | 8→4 | 9→4.',
   },
   {
     icon: 'L',
     title: 'Leading Zero',
-    body: 'Todo numero e tratado com um zero imaginario a esquerda para calcular o passo final.',
-    example: '473 vira [0]473.',
+    body: 'Todo número recebe um zero imaginário à esquerda antes do cálculo. Esse zero é o "vizinho" do primeiro dígito e garante que o resultado fique completo.',
+    example: '473 → [0]473. Vizinho do 4 é esse zero: vizinho(4)=0.',
   },
   {
     icon: '+5',
-    title: 'Regra do Impar',
-    body: 'Se o digito atual for impar, some +5 ao resultado da posicao.',
-    example: 'Digito 7 -> soma +5. Digito 6 -> nao soma +5.',
+    title: 'Regra do Ímpar',
+    body: 'Em cada posição, observe o DÍGITO ATUAL — não o vizinho. Se ele for ímpar (1, 3, 5, 7, 9), some +5 ao resultado daquela posição. Dígito par → nenhuma adição.',
+    example: 'Dígito 7 → ímpar → +5. Dígito 8 → par → +0. Dígito 3 → ímpar → +5.',
   },
   {
     icon: 'R1',
-    title: 'Revisao: vizinhos',
-    body: 'Treine a leitura de vizinhos da direita para a esquerda antes de calcular.',
-    example: '582: pos0(2,0), pos1(8,2), pos2(5,8), pos3(0,5).',
+    title: 'Revisão: Lendo Vizinhos',
+    body: 'Pratique ler vizinhos da direita para a esquerda — é sempre essa a direção do cálculo Trachtenberg. Para cada posição, identifique o par (dígito atual, vizinho).',
+    example: 'Em 582: pos0→(2,0), pos1→(8,2), pos2→(5,8), pos3→(0,5).',
   },
   {
     icon: 'R2',
-    title: 'Revisao: meio-vizinhos',
-    body: 'Se o vizinho for par, divida por 2. Se for impar, subtraia 1 e depois divida por 2.',
-    example: '9->4, 7->3, 6->3, 4->2.',
+    title: 'Revisão: Meio-vizinhos',
+    body: 'Regra rápida: vizinho par → divida por 2. Vizinho ímpar → subtraia 1, depois divida por 2. O resultado é sempre um número inteiro.',
+    example: 'Ímpares: 9→4, 7→3, 5→2, 3→1, 1→0. Pares: 8→4, 6→3, 4→2, 2→1, 0→0.',
   },
   {
     icon: 'C',
     title: 'Checklist Mental',
-    body: 'Ordem do passo: digito atual, vizinho, meio-vizinho, regra do impar, carry.',
-    example: 'Fluxo: digito -> vizinho -> regra -> carry -> escreve.',
+    body: 'A ordem certa em cada posição: ① dígito atual → ② vizinho → ③ meio-vizinho → ④ regra do ímpar (+5?) → ⑤ some o carry → ⑥ escreva o dígito das unidades.',
+    example: 'Nunca pule etapas. A consistência na ordem evita 90% dos erros.',
   },
   {
     icon: 'K',
-    title: 'Carry sem confusao',
-    body: 'Se o resultado da posicao for 10+, escreva a unidade e carregue a dezena.',
-    example: '14: escreve 4 e carrega 1.',
+    title: 'Carry (Transporte)',
+    body: 'Se o resultado de uma posição for 10 ou mais, escreva apenas o dígito das unidades e transporte a dezena (carry = 1) para a próxima posição à esquerda.',
+    example: 'Resultado 14 → escreve 4, carrega 1. Resultado 7 → escreve 7, carrega 0.',
   },
   {
     icon: 'GO',
-    title: 'Meta da licao',
-    body: 'Objetivo: identificar impar/par e vizinho sem hesitar antes de entrar nas tecnicas.',
-    example: 'Consistencia primeiro, velocidade depois.',
+    title: 'Meta desta Lição',
+    body: 'Antes de partir para as multiplicações, você deve identificar vizinhos, meio-vizinhos e dígitos ímpares sem hesitar. Precisão primeiro — velocidade vem com a prática.',
+    example: 'Teste: qual o meio-vizinho de 9? E de 6? Você deve responder em menos de 2 segundos.',
   },
 ]
 
