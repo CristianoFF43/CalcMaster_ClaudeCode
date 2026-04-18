@@ -196,18 +196,12 @@ export default function PhaseQuizPage() {
 
   useEffect(() => {
     if (!userId) return
-    supabase
-      .from('mastery_checks')
-      .select('session_data, accuracy, passed')
-      .eq('user_id', userId)
-      .eq('module_id', MODULE_KEY)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.session_data) {
-          setAttemptsData(data.session_data as AttemptsData)
-        }
-        setScreen('intro')
-      })
+    // Load attempt history from localStorage (session_data not in DB schema)
+    try {
+      const stored = localStorage.getItem(`cm_quiz_attempts_${userId}`)
+      if (stored) setAttemptsData(JSON.parse(stored) as AttemptsData)
+    } catch {}
+    setScreen('intro')
   }, [userId])
 
   // ─── Timer ────────────────────────────────────────────────
@@ -306,13 +300,16 @@ export default function PhaseQuizPage() {
     const newData: AttemptsData = { attempts: updatedAttempts, bestScore }
 
     try {
+      // Persist attempt history in localStorage (session_data col not in DB schema)
+      try { localStorage.setItem(`cm_quiz_attempts_${userId}`, JSON.stringify(newData)) } catch {}
+
       await supabase.from('mastery_checks').upsert(
         {
           user_id: userId,
           module_id: MODULE_KEY,
+          check_date: new Date().toISOString().split('T')[0],
           accuracy,
           passed: accuracy >= 70,
-          session_data: newData,
         },
         { onConflict: 'user_id,module_id' }
       )
@@ -329,7 +326,7 @@ export default function PhaseQuizPage() {
         await supabase.from('xp_transactions').insert({
           user_id: userId,
           amount: baseXP,
-          reason: 'phase_quiz_complete',
+          reason: 'phase_quiz_complete' as any,
           reference_id: MODULE_KEY,
         })
 
@@ -337,7 +334,7 @@ export default function PhaseQuizPage() {
           await supabase.from('xp_transactions').insert({
             user_id: userId,
             amount: bonus,
-            reason: 'phase_quiz_time_bonus',
+            reason: 'phase_quiz_time_bonus' as any,
             reference_id: MODULE_KEY,
           })
         }
