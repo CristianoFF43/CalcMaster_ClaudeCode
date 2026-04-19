@@ -1,11 +1,11 @@
 // ============================================================
 // CalcMaster — PhaseQuizPage
-// Simulado F1: 15 questões, 5 minutos, até 3 tentativas
+// Simulado F1/F2/F3: 15 questões, 5 minutos, até 3 tentativas
 // XP = accuracy% + bônus de tempo (máx 120 XP)
 // ============================================================
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -50,7 +50,6 @@ interface AttemptsData {
 const QUIZ_SECONDS = 300
 const MAX_ATTEMPTS = 3
 const TOTAL_QUESTIONS = 15
-const MODULE_KEY = 'phase1_quiz'
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -68,7 +67,7 @@ function makePick(prompt: string, correct: string, distractors: string[]): PickQ
   return { kind: 'pick', prompt, options: opts, correctIndex: opts.indexOf(correct) }
 }
 
-function buildQuestions(): QuizQuestion[] {
+function buildQuestionsF1(): QuizQuestion[] {
   const qs: QuizQuestion[] = []
 
   // x11 — 3 geradas dinamicamente
@@ -166,13 +165,209 @@ function buildQuestions(): QuizQuestion[] {
   return shuffle(qs.slice(0, TOTAL_QUESTIONS))
 }
 
+function buildQuestionsF2(): QuizQuestion[] {
+  const qs: QuizQuestion[] = []
+
+  // x6 — 3 geradas dinamicamente
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ex = generateExercise(
+        { technique: 'x6', difficulty: 2, requiresCarry: 'mixed', digitCount: 2 },
+        'full_answer'
+      )
+      qs.push({ kind: 'calc', label: `${ex.operandA} × 6 =`, answer: ex.correctAnswer, technique: 'x6' })
+    } catch { /* ignora se geração falhar */ }
+  }
+
+  // x7 — 3 geradas dinamicamente
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ex = generateExercise(
+        { technique: 'x7', difficulty: 2, requiresCarry: 'mixed', digitCount: 2 },
+        'full_answer'
+      )
+      qs.push({ kind: 'calc', label: `${ex.operandA} × 7 =`, answer: ex.correctAnswer, technique: 'x7' })
+    } catch { /* ignora se geração falhar */ }
+  }
+
+  // x5 — 3 geradas dinamicamente
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ex = generateExercise(
+        { technique: 'x5', difficulty: 2, requiresCarry: 'mixed', digitCount: 2 },
+        'full_answer'
+      )
+      qs.push({ kind: 'calc', label: `${ex.operandA} × 5 =`, answer: ex.correctAnswer, technique: 'x5' })
+    } catch { /* ignora se geração falhar */ }
+  }
+
+  // ekanyunena — 3 de pool fixo
+  const ekaPool2: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '7 × 9 =', answer: 63, technique: 'ekanyunena' },
+    { kind: 'calc', label: '47 × 99 =', answer: 4653, technique: 'ekanyunena' },
+    { kind: 'calc', label: '36 × 99 =', answer: 3564, technique: 'ekanyunena' },
+    { kind: 'calc', label: '8 × 99 =', answer: 792, technique: 'ekanyunena' },
+    { kind: 'calc', label: '63 × 99 =', answer: 6237, technique: 'ekanyunena' },
+    { kind: 'calc', label: '234 × 999 =', answer: 233766, technique: 'ekanyunena' },
+  ])
+  qs.push(...ekaPool2.slice(0, 3))
+
+  // picks conceituais F2 — 3 de pool
+  const pickPool2: PickQuestion[] = shuffle([
+    makePick(
+      'No ×6 Trachtenberg, o que acontece quando o DÍGITO ATUAL é ímpar?',
+      'Some +5 ao resultado dessa posição',
+      ['Multiplique o dígito por 2', 'Ignore o meio-vizinho', 'Carregue 1 para a próxima posição']
+    ),
+    makePick(
+      'No ×7 Trachtenberg, qual é a fórmula para cada posição?',
+      '2 × dígito + meio-vizinho + [+5 se ímpar] + carry',
+      ['dígito + vizinho + carry', 'dígito + meio-vizinho + carry', '2 × vizinho + dígito + carry']
+    ),
+    makePick(
+      'No ×5 Trachtenberg, o dígito atual entra diretamente na soma?',
+      'Não — ele apenas decide se soma +5 (se ímpar)',
+      ['Sim, é somado normalmente', 'Sim, é dobrado', 'Sim, mas apenas na última posição']
+    ),
+    makePick(
+      'No Nikhilam Multiplicação, 97 × 98: qual é a PARTE ESQUERDA?',
+      '95 (97 + desvio −2, ou 98 + desvio −3)',
+      ['9506', '94', '96']
+    ),
+    makePick(
+      '"Ekanyunena" significa em sânscrito:',
+      '"Um a menos"',
+      ['"Um a mais"', '"Dois vizinhos"', '"Base dez"']
+    ),
+  ])
+  qs.push(...pickPool2.slice(0, 3))
+
+  // Preenche até 15 se alguma geração falhou
+  while (qs.length < TOTAL_QUESTIONS) {
+    qs.push(ekaPool2[qs.length % ekaPool2.length])
+  }
+
+  return shuffle(qs.slice(0, TOTAL_QUESTIONS))
+}
+
+function buildQuestionsF3(): QuizQuestion[] {
+  const qs: QuizQuestion[] = []
+
+  // x9 — 3 geradas dinamicamente
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ex = generateExercise(
+        { technique: 'x9', difficulty: 2, requiresCarry: 'mixed', digitCount: 2 },
+        'full_answer'
+      )
+      qs.push({ kind: 'calc', label: `${ex.operandA} × 9 =`, answer: ex.correctAnswer, technique: 'x9' })
+    } catch { /* ignora se geração falhar */ }
+  }
+
+  // x4 — 3 geradas dinamicamente
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ex = generateExercise(
+        { technique: 'x4', difficulty: 2, requiresCarry: 'mixed', digitCount: 2 },
+        'full_answer'
+      )
+      qs.push({ kind: 'calc', label: `${ex.operandA} × 4 =`, answer: ex.correctAnswer, technique: 'x4' })
+    } catch { /* ignora se geração falhar */ }
+  }
+
+  // nikhilam_above — 3 de pool fixo
+  const nikAbovePool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '102 × 104 =', answer: 10608, technique: 'nikhilam_above' },
+    { kind: 'calc', label: '103 × 108 =', answer: 11124, technique: 'nikhilam_above' },
+    { kind: 'calc', label: '106 × 108 =', answer: 11448, technique: 'nikhilam_above' },
+    { kind: 'calc', label: '112 × 105 =', answer: 11760, technique: 'nikhilam_above' },
+    { kind: 'calc', label: '101 × 109 =', answer: 11009, technique: 'nikhilam_above' },
+  ])
+  qs.push(...nikAbovePool.slice(0, 3))
+
+  // urdhva_2x2 — 3 de pool fixo
+  const urdhvaPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '23 × 45 =', answer: 1035, technique: 'urdhva_2x2' },
+    { kind: 'calc', label: '34 × 57 =', answer: 1938, technique: 'urdhva_2x2' },
+    { kind: 'calc', label: '12 × 34 =', answer: 408, technique: 'urdhva_2x2' },
+    { kind: 'calc', label: '21 × 43 =', answer: 903, technique: 'urdhva_2x2' },
+    { kind: 'calc', label: '56 × 78 =', answer: 4368, technique: 'urdhva_2x2' },
+  ])
+  qs.push(...urdhvaPool.slice(0, 3))
+
+  // yaavadunam — 3 de pool fixo
+  const yaavaPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '98² =', answer: 9604, technique: 'yaavadunam' },
+    { kind: 'calc', label: '103² =', answer: 10609, technique: 'yaavadunam' },
+    { kind: 'calc', label: '95² =', answer: 9025, technique: 'yaavadunam' },
+    { kind: 'calc', label: '87² =', answer: 7569, technique: 'yaavadunam' },
+    { kind: 'calc', label: '107² =', answer: 11449, technique: 'yaavadunam' },
+  ])
+  qs.push(...yaavaPool.slice(0, 3))
+
+  // picks conceituais F3 — 3 de pool
+  const pickPool3: PickQuestion[] = shuffle([
+    makePick(
+      'No ×9 Trachtenberg, qual fórmula se usa na POSIÇÃO 0 (extrema direita)?',
+      '10 − dígito',
+      ['9 − dígito', '9 − dígito + vizinho', '10 − dígito + carry']
+    ),
+    makePick(
+      'No Urdhva-Tiryagbhyam 2×2, qual é o PASSO 2 (cruzado)?',
+      'A×D + B×C + carry do passo 1',
+      ['A×C + carry', 'B×D + carry', 'A×D + A×C + carry']
+    ),
+    makePick(
+      'No Yaavadunam, 98²: qual é a PARTE ESQUERDA?',
+      '96 (98 + desvio −2)',
+      ['100', '9604', '94']
+    ),
+    makePick(
+      'No Nikhilam Acima da Base, 102 × 104: a PARTE DIREITA tem quantos dígitos?',
+      '2 dígitos (base 100 → 2 zeros)',
+      ['1 dígito', '3 dígitos', 'Depende do desvio']
+    ),
+    makePick(
+      'O ×8 Trachtenberg é equivalente a qual combinação?',
+      '×9 − ×1 (o complemento é dobrado)',
+      ['×4 × 2', '×5 + ×3', '×10 − ×3']
+    ),
+  ])
+  qs.push(...pickPool3.slice(0, 3))
+
+  // Preenche até 15 se alguma geração falhou
+  while (qs.length < TOTAL_QUESTIONS) {
+    qs.push(nikAbovePool[qs.length % nikAbovePool.length])
+  }
+
+  return shuffle(qs.slice(0, TOTAL_QUESTIONS))
+}
+
+// ─── Seletor de builder por fase ─────────────────────────────
+
+const PHASE_CONFIG: Record<number, {
+  moduleKey: string
+  title: string
+  topics: string[]
+  builder: () => QuizQuestion[]
+}> = {
+  1: { moduleKey: 'phase1_quiz', title: 'Fase 1', topics: ['Vocabulário', '×11', '×12', 'Nikhilam', 'Ekadhikena'], builder: buildQuestionsF1 },
+  2: { moduleKey: 'phase2_quiz', title: 'Fase 2', topics: ['×5', '×6', '×7', 'Nikhilam Mult.', 'Ekanyunena'], builder: buildQuestionsF2 },
+  3: { moduleKey: 'phase3_quiz', title: 'Fase 3', topics: ['×9', '×8', '×4', '×3', 'Nikhilam Acima', 'Urdhva 2×2', 'Yaavadunam'], builder: buildQuestionsF3 },
+}
+
 // ─── Componente principal ────────────────────────────────────
 
 export default function PhaseQuizPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { phase } = useParams<{ phase: string }>()
   const isMobile = useIsMobile()
   const isNarrow = useIsMobile(430)
+
+  const phaseNum = Number(phase) || 1
+  const config = PHASE_CONFIG[phaseNum] ?? PHASE_CONFIG[1]
+  const MODULE_KEY = config.moduleKey
 
   const [screen, setScreen] = useState<QuizScreen>('loading')
   const [questions, setQuestions] = useState<QuizQuestion[]>([])
@@ -198,11 +393,11 @@ export default function PhaseQuizPage() {
     if (!userId) return
     // Load attempt history from localStorage (session_data not in DB schema)
     try {
-      const stored = localStorage.getItem(`cm_quiz_attempts_${userId}`)
+      const stored = localStorage.getItem(`cm_quiz_attempts_${userId}_phase${phaseNum}`)
       if (stored) setAttemptsData(JSON.parse(stored) as AttemptsData)
     } catch {}
     setScreen('intro')
-  }, [userId])
+  }, [userId, phaseNum])
 
   // ─── Timer ────────────────────────────────────────────────
 
@@ -228,7 +423,7 @@ export default function PhaseQuizPage() {
   // ─── Iniciar tentativa ────────────────────────────────────
 
   const startQuiz = () => {
-    const qs = buildQuestions()
+    const qs = config.builder()
     setQuestions(qs)
     setCurrentIdx(0)
     setAnswers([])
@@ -301,7 +496,7 @@ export default function PhaseQuizPage() {
 
     try {
       // Persist attempt history in localStorage (session_data col not in DB schema)
-      try { localStorage.setItem(`cm_quiz_attempts_${userId}`, JSON.stringify(newData)) } catch {}
+      try { localStorage.setItem(`cm_quiz_attempts_${userId}_phase${phaseNum}`, JSON.stringify(newData)) } catch {}
 
       await supabase.from('mastery_checks').upsert(
         {
@@ -376,7 +571,7 @@ export default function PhaseQuizPage() {
   // ─── Render: Intro ────────────────────────────────────────
 
   if (screen === 'intro') {
-    const topics = ['Vocabulário', '×11', '×12', 'Nikhilam', 'Ekadhikena']
+    const topics = config.topics
     return (
       <AppShell>
         <div style={{ maxWidth: 600, margin: '0 auto', padding: `32px ${hPad}` }}>
@@ -384,7 +579,7 @@ export default function PhaseQuizPage() {
             <div style={{ textAlign: 'center', marginBottom: 32 }}>
               <div style={{ fontSize: 48, marginBottom: 8 }}>⚡</div>
               <h1 style={{ fontSize: isMobile ? 24 : 30, fontWeight: 700, color: '#fff', marginBottom: 8 }}>
-                Simulado — Fase 1
+                Simulado — {config.title}
               </h1>
               <p style={{ color: '#a1a1aa', fontSize: 15 }}>
                 15 questões · 5 minutos · até 3 tentativas

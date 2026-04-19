@@ -277,6 +277,20 @@ export default function SkillTreePage() {
   }).length
   const f1QuizUnlocked = f1CompletedCount >= 4
 
+  const F2_TECHNIQUES = ['x6', 'x7', 'x5', 'nikhilam_mult', 'ekanyunena']
+  const f2CompletedCount = F2_TECHNIQUES.filter(t => {
+    const s = getModuleStatus(t)
+    return s === 'completed' || s === 'mastered'
+  }).length
+  const f2QuizUnlocked = f2CompletedCount >= 4
+
+  const F3_TECHNIQUES = ['x9', 'x8', 'x4', 'x3', 'nikhilam_above', 'urdhva_2x2', 'yaavadunam']
+  const f3CompletedCount = F3_TECHNIQUES.filter(t => {
+    const s = getModuleStatus(t)
+    return s === 'completed' || s === 'mastered'
+  }).length
+  const f3QuizUnlocked = f3CompletedCount >= 5
+
   return (
     <AppShell>
       <div style={{ ...styles.page, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 14px') : '32px 32px', gap: isMobile ? 14 : 20 }}>
@@ -427,8 +441,8 @@ export default function SkillTreePage() {
           )}
         </AnimatePresence>
 
-        {/* Simulado F1 — banner abaixo do mapa */}
-        <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: isMobile ? 8 : 12 }}>
+        {/* Simulados de fase — banners abaixo do mapa */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, paddingBottom: isMobile ? 8 : 12 }}>
           {f1QuizUnlocked ? (
             <button
               onClick={() => navigate('/phase-quiz/1')}
@@ -456,6 +470,66 @@ export default function SkillTreePage() {
             }}>
               <span>🔒</span>
               <span>Simulado F1 — {f1CompletedCount}/5 módulos concluídos para desbloquear</span>
+            </div>
+          )}
+
+          {f2QuizUnlocked ? (
+            <button
+              onClick={() => navigate('/phase-quiz/2')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: isMobile ? '10px 20px' : '12px 28px',
+                background: 'linear-gradient(135deg, #0e7490, #0369a1)',
+                border: '1.5px solid rgba(103,232,249,0.3)',
+                borderRadius: 10, color: '#fff',
+                fontSize: isMobile ? 14 : 15, fontWeight: 700, cursor: 'pointer',
+                boxShadow: '0 0 20px rgba(14,116,144,0.35)',
+              }}
+            >
+              <span>⚡</span>
+              <span>Simulado F2 — Testar conhecimentos</span>
+              <span style={{ color: '#67e8f9' }}>→</span>
+            </button>
+          ) : (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: isMobile ? '8px 16px' : '10px 22px',
+              background: 'rgba(39,39,42,0.6)',
+              border: '1px solid #3f3f46',
+              borderRadius: 999, color: '#71717a', fontSize: 13,
+            }}>
+              <span>🔒</span>
+              <span>Simulado F2 — {f2CompletedCount}/5 módulos concluídos para desbloquear</span>
+            </div>
+          )}
+
+          {f3QuizUnlocked ? (
+            <button
+              onClick={() => navigate('/phase-quiz/3')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: isMobile ? '10px 20px' : '12px 28px',
+                background: 'linear-gradient(135deg, #065f46, #047857)',
+                border: '1.5px solid rgba(52,211,153,0.3)',
+                borderRadius: 10, color: '#fff',
+                fontSize: isMobile ? 14 : 15, fontWeight: 700, cursor: 'pointer',
+                boxShadow: '0 0 20px rgba(6,95,70,0.35)',
+              }}
+            >
+              <span>⚡</span>
+              <span>Simulado F3 — Testar conhecimentos</span>
+              <span style={{ color: '#6ee7b7' }}>→</span>
+            </button>
+          ) : (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: isMobile ? '8px 16px' : '10px 22px',
+              background: 'rgba(39,39,42,0.6)',
+              border: '1px solid #3f3f46',
+              borderRadius: 999, color: '#71717a', fontSize: 13,
+            }}>
+              <span>🔒</span>
+              <span>Simulado F3 — {f3CompletedCount}/7 módulos concluídos para desbloquear</span>
             </div>
           )}
         </div>
