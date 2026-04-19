@@ -343,6 +343,86 @@ function buildQuestionsF3(): QuizQuestion[] {
   return shuffle(qs.slice(0, TOTAL_QUESTIONS))
 }
 
+function buildQuestionsF4(): QuizQuestion[] {
+  const qs: QuizQuestion[] = []
+
+  // two_hand — 3 de pool fixo (2×2 calculáveis mentalmente)
+  const twoHandPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '12 × 34 =', answer: 408, technique: 'two_hand' },
+    { kind: 'calc', label: '23 × 45 =', answer: 1035, technique: 'two_hand' },
+    { kind: 'calc', label: '34 × 27 =', answer: 918, technique: 'two_hand' },
+    { kind: 'calc', label: '43 × 52 =', answer: 2236, technique: 'two_hand' },
+    { kind: 'calc', label: '67 × 83 =', answer: 5561, technique: 'two_hand' },
+  ])
+  qs.push(...twoHandPool.slice(0, 3))
+
+  // fast_add — 3 de pool fixo
+  const fastAddPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: 'Adição rápida: 8+7+9+6+4 =', answer: 34, technique: 'fast_add' },
+    { kind: 'calc', label: 'Adição rápida: 5+8+6+9+7 =', answer: 35, technique: 'fast_add' },
+    { kind: 'calc', label: 'Adição rápida: 9+8+7+6+5 =', answer: 35, technique: 'fast_add' },
+    { kind: 'calc', label: 'Adição rápida: 22+35+48 =', answer: 105, technique: 'fast_add' },
+    { kind: 'calc', label: 'Adição rápida: 28+37+46 =', answer: 111, technique: 'fast_add' },
+  ])
+  qs.push(...fastAddPool.slice(0, 3))
+
+  // nikhilam_mixed — 3 de pool fixo
+  const nikMixedPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '103 × 97 =', answer: 9991, technique: 'nikhilam_mixed' },
+    { kind: 'calc', label: '108 × 95 =', answer: 10260, technique: 'nikhilam_mixed' },
+    { kind: 'calc', label: '112 × 98 =', answer: 10976, technique: 'nikhilam_mixed' },
+    { kind: 'calc', label: '105 × 96 =', answer: 10080, technique: 'nikhilam_mixed' },
+    { kind: 'calc', label: '107 × 94 =', answer: 10058, technique: 'nikhilam_mixed' },
+  ])
+  qs.push(...nikMixedPool.slice(0, 3))
+
+  // division — 2 de pool fixo
+  const divPool: CalcQuestion[] = shuffle([
+    { kind: 'calc', label: '2856 ÷ 7 =', answer: 408, technique: 'division' },
+    { kind: 'calc', label: '1932 ÷ 4 =', answer: 483, technique: 'division' },
+    { kind: 'calc', label: '3456 ÷ 8 =', answer: 432, technique: 'division' },
+    { kind: 'calc', label: '2205 ÷ 5 =', answer: 441, technique: 'division' },
+  ])
+  qs.push(...divPool.slice(0, 2))
+
+  // picks conceituais F4 — 4 de pool
+  const pickPool4: PickQuestion[] = shuffle([
+    makePick(
+      'No método Trachtenberg "Duas Mãos", qual é o cruzamento da POSIÇÃO 1 de 23×45?',
+      '2×5 + 3×4 (i+j=1: A[1]×B[0] + A[0]×B[1])',
+      ['2×4 + 3×5', '2×4', '3×5 + 2×5']
+    ),
+    makePick(
+      'No Nikhilam Misto (103×97), por que é necessário AJUSTAR o resultado?',
+      'Porque a parte direita é negativa (desvios de sinais opostos)',
+      ['Porque os desvios são iguais', 'Porque a base é 100', 'Porque um fator é primo']
+    ),
+    makePick(
+      'Na Adição Rápida Trachtenberg, o que representa cada "marca" (dot)?',
+      'Um carry de 10 para a coluna seguinte',
+      ['Um erro de cálculo', 'O dígito final da coluna', 'Uma subtração de 5']
+    ),
+    makePick(
+      'No Urdhva 3×3, quantos produtos são calculados no PASSO 3 (centro)?',
+      '3 produtos: A×F + B×E + C×D',
+      ['2 produtos', '4 produtos', '1 produto']
+    ),
+    makePick(
+      'Para calcular 18% de 250 mentalmente, a decomposição mais eficiente é:',
+      '10%(25) + 5%(12,5) + 3×1%(7,5) = 45',
+      ['18÷100×250 diretamente', '20%−2% = 50−5 = 45', '9%×2 = 22,5×2 = 45']
+    ),
+  ])
+  qs.push(...pickPool4.slice(0, 4))
+
+  // Preenche até 15 se necessário
+  while (qs.length < TOTAL_QUESTIONS) {
+    qs.push(twoHandPool[qs.length % twoHandPool.length])
+  }
+
+  return shuffle(qs.slice(0, TOTAL_QUESTIONS))
+}
+
 // ─── Seletor de builder por fase ─────────────────────────────
 
 const PHASE_CONFIG: Record<number, {
@@ -354,6 +434,7 @@ const PHASE_CONFIG: Record<number, {
   1: { moduleKey: 'phase1_quiz', title: 'Fase 1', topics: ['Vocabulário', '×11', '×12', 'Nikhilam', 'Ekadhikena'], builder: buildQuestionsF1 },
   2: { moduleKey: 'phase2_quiz', title: 'Fase 2', topics: ['×5', '×6', '×7', 'Nikhilam Mult.', 'Ekanyunena'], builder: buildQuestionsF2 },
   3: { moduleKey: 'phase3_quiz', title: 'Fase 3', topics: ['×9', '×8', '×4', '×3', 'Nikhilam Acima', 'Urdhva 2×2', 'Yaavadunam'], builder: buildQuestionsF3 },
+  4: { moduleKey: 'phase4_quiz', title: 'Fase 4', topics: ['Duas Mãos', 'Adição Rápida', 'Urdhva 3×3', 'Nikhilam Misto', 'Divisão', 'Aplicações'], builder: buildQuestionsF4 },
 }
 
 // ─── Componente principal ────────────────────────────────────

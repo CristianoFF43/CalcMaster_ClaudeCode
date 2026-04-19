@@ -291,6 +291,13 @@ export default function SkillTreePage() {
   }).length
   const f3QuizUnlocked = f3CompletedCount >= 5
 
+  const F4_TECHNIQUES = ['two_hand', 'fast_add', 'urdhva_3x3', 'nikhilam_mixed', 'division', 'applications']
+  const f4CompletedCount = F4_TECHNIQUES.filter(t => {
+    const s = getModuleStatus(t)
+    return s === 'completed' || s === 'mastered'
+  }).length
+  const f4QuizUnlocked = f4CompletedCount >= 4
+
   return (
     <AppShell>
       <div style={{ ...styles.page, padding: isMobile ? (isNarrow ? '14px 12px' : '16px 14px') : '32px 32px', gap: isMobile ? 14 : 20 }}>
@@ -530,6 +537,36 @@ export default function SkillTreePage() {
             }}>
               <span>🔒</span>
               <span>Simulado F3 — {f3CompletedCount}/7 módulos concluídos para desbloquear</span>
+            </div>
+          )}
+
+          {f4QuizUnlocked ? (
+            <button
+              onClick={() => navigate('/phase-quiz/4')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: isMobile ? '10px 20px' : '12px 28px',
+                background: 'linear-gradient(135deg, #92400e, #b45309)',
+                border: '1.5px solid rgba(251,191,36,0.3)',
+                borderRadius: 10, color: '#fff',
+                fontSize: isMobile ? 14 : 15, fontWeight: 700, cursor: 'pointer',
+                boxShadow: '0 0 20px rgba(146,64,14,0.35)',
+              }}
+            >
+              <span>⚡</span>
+              <span>Simulado F4 — Testar conhecimentos</span>
+              <span style={{ color: '#fcd34d' }}>→</span>
+            </button>
+          ) : (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: isMobile ? '8px 16px' : '10px 22px',
+              background: 'rgba(39,39,42,0.6)',
+              border: '1px solid #3f3f46',
+              borderRadius: 999, color: '#71717a', fontSize: 13,
+            }}>
+              <span>🔒</span>
+              <span>Simulado F4 — {f4CompletedCount}/6 módulos concluídos para desbloquear</span>
             </div>
           )}
         </div>
