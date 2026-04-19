@@ -195,6 +195,44 @@ export const ACHIEVEMENTS_CATALOG: Omit<Achievement, 'id' | 'icon_url'>[] = [
     is_active: true,
   },
 
+  // Simulados
+  {
+    title: 'Primeiro Simulado',
+    description: 'Complete seu primeiro simulado de fase. O teste revela o que a pratica consolidou.',
+    category: 'completion',
+    rule_type: 'quiz_complete',
+    rule_value: 1,
+    xp_reward: 150,
+    is_active: true,
+  },
+  {
+    title: 'Relampago',
+    description: 'Termine um simulado rapido o suficiente para ganhar o bonus de velocidade.',
+    category: 'speed',
+    rule_type: 'quiz_time_bonus',
+    rule_value: 1,
+    xp_reward: 200,
+    is_active: true,
+  },
+  {
+    title: 'Gabarito Perfeito',
+    description: 'Acerte 100% das questoes em um simulado de fase. Sem margem de erro.',
+    category: 'accuracy',
+    rule_type: 'quiz_perfect',
+    rule_value: 1,
+    xp_reward: 300,
+    is_active: true,
+  },
+  {
+    title: 'Mestre dos Simulados',
+    description: 'Passe em todos os 4 simulados de fase. Dominio completo da trilha.',
+    category: 'completion',
+    rule_type: 'quizzes_passed',
+    rule_value: 4,
+    xp_reward: 600,
+    is_active: true,
+  },
+
   // Acuracia
   {
     title: 'Perfeicao 5',
@@ -268,6 +306,10 @@ export function checkAchievementUnlock(
     perfectLessonsStreak: number
     xpTotal: number
     phasesComplete: number
+    quizzesComplete: number
+    quizPerfectCount: number
+    quizTimeBonuses: number
+    quizzesPassed: number
   }
 ): boolean {
   switch (ruleType) {
@@ -280,6 +322,10 @@ export function checkAchievementUnlock(
     case 'perfect_lessons_streak':   return userStats.perfectLessonsStreak >= ruleValue
     case 'xp_total':                 return userStats.xpTotal >= ruleValue
     case 'phase_complete':           return userStats.phasesComplete >= ruleValue
+    case 'quiz_complete':            return userStats.quizzesComplete >= ruleValue
+    case 'quiz_perfect':             return userStats.quizPerfectCount >= ruleValue
+    case 'quiz_time_bonus':          return userStats.quizTimeBonuses >= ruleValue
+    case 'quizzes_passed':           return userStats.quizzesPassed >= ruleValue
     default:                         return false
   }
 }

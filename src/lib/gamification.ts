@@ -36,6 +36,12 @@ interface MasteryCheckRow {
   created_at: string
 }
 
+interface QuizMasteryRow {
+  module_id: string
+  accuracy: number | null
+  passed: boolean
+}
+
 // ─── XP ─────────────────────────────────────────────────────
 
 export async function awardXP(
@@ -172,17 +178,22 @@ export async function updateStreak(userId: string): Promise<{
 
 export async function checkAndUnlockAchievements(userId: string): Promise<string[]> {
   // Busca conquistas disponíveis e já desbloqueadas
-  const [achievementsRes, unlockedRes, profileRes, progressRes, modulesRes, xpRes] = await Promise.all([
+  const [achievementsRes, unlockedRes, profileRes, progressRes, modulesRes, xpRes, quizRes] = await Promise.all([
     supabase.from('achievements').select('*').eq('is_active', true),
     supabase.from('user_achievements').select('achievement_id').eq('user_id', userId),
     supabase.from('profiles').select('xp_total, streak_current').eq('id', userId).single(),
     supabase.from('user_progress').select('status, module_id').eq('user_id', userId),
     supabase.from('modules').select('id, phase, system').eq('is_published', true),
-    supabase
+    (supabase as any)
       .from('xp_transactions')
       .select('reason')
       .eq('user_id', userId)
-      .in('reason', ['speed_challenge', 'speed_personal_best', 'perfect_score']),
+      .in('reason', ['speed_challenge', 'speed_personal_best', 'perfect_score', 'phase_quiz_complete', 'phase_quiz_time_bonus']),
+    supabase
+      .from('mastery_checks')
+      .select('module_id, accuracy, passed')
+      .eq('user_id', userId)
+      .in('module_id', ['phase1_quiz', 'phase2_quiz', 'phase3_quiz', 'phase4_quiz']),
   ])
 
   const achievements    = (achievementsRes.data ?? []) as AchievementRow[]
@@ -191,6 +202,7 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
   const progress        = (progressRes.data ?? []) as ProgressRow[]
   const modules         = (modulesRes.data ?? []) as ModuleRow[]
   const xpRows          = (xpRes.data ?? []) as XPReasonRow[]
+  const quizRows        = (quizRes.data ?? []) as QuizMasteryRow[]
 
   const moduleById = new Map(modules.map(m => [m.id, m]))
   const completedModuleIds = new Set<string>()
@@ -222,9 +234,13 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
     }
   }
 
-  const speedChallenges = xpRows.filter(r => r.reason === 'speed_challenge').length
-  const personalBests = xpRows.filter(r => r.reason === 'speed_personal_best').length
-  const perfectLessons = xpRows.filter(r => r.reason === 'perfect_score').length
+  const speedChallenges  = xpRows.filter(r => r.reason === 'speed_challenge').length
+  const personalBests    = xpRows.filter(r => r.reason === 'speed_personal_best').length
+  const perfectLessons   = xpRows.filter(r => r.reason === 'perfect_score').length
+  const quizzesComplete  = xpRows.filter(r => r.reason === 'phase_quiz_complete').length
+  const quizTimeBonuses  = xpRows.filter(r => r.reason === 'phase_quiz_time_bonus').length
+  const quizPerfectCount = quizRows.filter(r => (r.accuracy ?? 0) >= 100).length
+  const quizzesPassed    = quizRows.filter(r => r.passed).length
 
   const userStats = {
     lessonsComplete:      completedModuleIds.size,
@@ -236,6 +252,10 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
     perfectLessonsStreak: perfectLessons,
     xpTotal:              profile?.xp_total ?? 0,
     phasesComplete,
+    quizzesComplete,
+    quizPerfectCount,
+    quizTimeBonuses,
+    quizzesPassed,
   }
 
   const newlyUnlocked: string[] = []
