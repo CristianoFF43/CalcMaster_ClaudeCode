@@ -48,4 +48,10 @@ INSERT INTO public.achievements (
   ('Mil Pontos', 'Acumule 1.000 XP.', 'xp', 'xp_total', 1000, 200),
   ('Tres Mil XP', 'Acumule 3.000 XP.', 'xp', 'xp_total', 3000, 350),
   ('Oito Mil XP', 'Acumule 8.000 XP.', 'xp', 'xp_total', 8000, 600),
-  ('Lenda em Formacao', 'Acumule 15.000 XP e alcance o patamar de elite.', 'xp', 'xp_total', 15000, 900);
+  ('Lenda em Formacao', 'Acumule 15.000 XP e alcance o patamar de elite.', 'xp', 'xp_total', 15000, 900),
+
+  -- Simulados
+  ('Primeiro Simulado', 'Complete seu primeiro simulado de fase. O teste revela o que a pratica consolidou.', 'completion', 'quiz_complete', 1, 150),
+  ('Relampago', 'Termine um simulado rapido o suficiente para ganhar o bonus de velocidade.', 'speed', 'quiz_time_bonus', 1, 200),
+  ('Gabarito Perfeito', 'Acerte 100% das questoes em um simulado de fase. Sem margem de erro.', 'accuracy', 'quiz_perfect', 1, 300),
+  ('Mestre dos Simulados', 'Passe em todos os 4 simulados de fase. Dominio completo da trilha.', 'completion', 'quizzes_passed', 4, 600);
