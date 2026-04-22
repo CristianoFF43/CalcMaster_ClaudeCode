@@ -14,6 +14,35 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { CURRICULUM, PHASE_LABELS, SYSTEM_LABELS, type ModuleDefinition } from '@/constants/curriculum'
 import { getRequiredPlanForTechnique, hasPlanAccess } from '@/lib/plan-access'
 
+// Short readable labels per technique
+const SHORT_LABELS: Record<string, string> = {
+  vocabulary:           'Vocab',
+  x11:                  '×11',
+  x12:                  '×12',
+  nikhilam_complement:  'Nikhi',
+  ekadhikena:           'Eka',
+  beejank:              'Beej',
+  x6:                   '×6',
+  x7:                   '×7',
+  x5:                   '×5',
+  nikhilam_mult:        'NMult',
+  ekanyunena:           'Ekan',
+  technique_pick:       'Pick',
+  x9:                   '×9',
+  x8:                   '×8',
+  x4:                   '×4',
+  x3:                   '×3',
+  nikhilam_above:       'NAbv',
+  urdhva_2x2:           'U2×2',
+  yaavadunam:           'Yaav',
+  two_hand:             '2Mão',
+  fast_add:             'FAdd',
+  urdhva_3x3:           'U3×3',
+  nikhilam_mixed:       'NMix',
+  division:             'Div',
+  applications:         'Aplic',
+}
+
 type NodeStatus = 'locked' | 'available' | 'in_progress' | 'completed' | 'mastered'
 
 const PHASE_CONFIG: Record<number, {
@@ -157,6 +186,7 @@ interface PhaseSectionProps {
   isAdmin: boolean
   isMobile: boolean
   isNarrow: boolean
+  isTablet: boolean
   quizUnlocked: boolean
   quizProgress: string
   onSelect: (m: ModuleDefinition) => void
@@ -165,184 +195,218 @@ interface PhaseSectionProps {
 
 function PhaseSection({
   phase, modules, selected, getStatus, userPlan, isAdmin,
-  isMobile, isNarrow, quizUnlocked, quizProgress, onSelect, onQuiz,
+  isMobile, isNarrow, isTablet, quizUnlocked, quizProgress, onSelect, onQuiz,
 }: PhaseSectionProps) {
   const cfg = PHASE_CONFIG[phase]
-  const nodeSize = isMobile ? (isNarrow ? 40 : 44) : 52
+  // Node size: 48px desktop, 44px tablet, 40px mobile, 36px narrow
+  const nodeSize = isNarrow ? 36 : isMobile ? 42 : isTablet ? 46 : 52
+  // Label font size
+  const labelSize = isNarrow ? 8 : isMobile ? 9 : 10
+  // Min width per node button (for horizontal scroll on cramped screens)
+  const nodeMinWidth = nodeSize + 10
+
+  const completedCount = modules.filter(m => {
+    const s = getStatus(m.technique)
+    return s === 'completed' || s === 'mastered'
+  }).length
 
   return (
     <div style={{
       background: cfg.light,
       border: `1px solid ${cfg.border}`,
       borderRadius: 18,
-      padding: isMobile ? '16px 14px 18px' : '20px 24px 22px',
+      padding: isMobile ? (isNarrow ? '14px 10px 16px' : '16px 14px 18px') : '20px 24px 22px',
       display: 'flex',
       flexDirection: 'column',
-      gap: 16,
+      gap: isMobile ? 12 : 16,
     }}>
       {/* Phase header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           background: cfg.color,
-          borderRadius: 8,
-          padding: '3px 10px',
+          borderRadius: 7,
+          padding: isNarrow ? '2px 8px' : '3px 10px',
           fontFamily: '"DM Mono", monospace',
-          fontSize: 11,
+          fontSize: isNarrow ? 10 : 11,
           fontWeight: 700,
           color: '#fff',
           letterSpacing: '0.08em',
+          flexShrink: 0,
         }}>
           F{phase}
         </div>
         <span style={{
           fontFamily: '"Syne", system-ui, sans-serif',
-          fontSize: isMobile ? 14 : 15,
+          fontSize: isNarrow ? 13 : isMobile ? 14 : 15,
           fontWeight: 700,
           color: '#E5E7EB',
           letterSpacing: '-0.2px',
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
         }}>
           {PHASE_LABELS[phase]}
         </span>
         <span style={{
           marginLeft: 'auto',
           fontFamily: '"DM Mono", monospace',
-          fontSize: 12,
+          fontSize: isNarrow ? 10 : 12,
           color: 'rgba(255,255,255,0.35)',
+          flexShrink: 0,
+          paddingLeft: 6,
         }}>
-          {modules.filter(m => {
-            const s = getStatus(m.technique)
-            return s === 'completed' || s === 'mastered'
-          }).length}/{modules.length}
+          {completedCount}/{modules.length}
         </span>
       </div>
 
-      {/* Track */}
-      <div style={{ position: 'relative', padding: `${nodeSize / 2}px 0 ${nodeSize * 0.85}px` }}>
-        {/* Background connector line */}
+      {/* Track — horizontally scrollable on mobile to handle many nodes */}
+      <div style={{
+        overflowX: isMobile ? 'auto' : 'visible',
+        overflowY: 'visible',
+        // Extra bottom space for the absolute-positioned label
+        paddingBottom: isMobile ? 2 : 0,
+        // Hide scrollbar visually but keep functional
+        scrollbarWidth: 'none',
+        WebkitOverflowScrolling: 'touch',
+      } as React.CSSProperties}>
         <div style={{
-          position: 'absolute',
-          top: nodeSize / 2,
-          left: nodeSize / 2,
-          right: nodeSize / 2,
-          height: 2,
-          background: `linear-gradient(90deg, ${cfg.color}55, ${cfg.color}22)`,
-          borderRadius: 2,
-        }} />
-
-        {/* Nodes row */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
           position: 'relative',
+          // Enough top space for the number badge (8px overflow above node)
+          paddingTop: 10,
+          // Enough bottom space for the label text below the node
+          paddingBottom: 26,
+          minWidth: isMobile ? modules.length * nodeMinWidth + nodeSize : 'unset',
         }}>
-          {modules.map((module, idx) => {
-            const status = getStatus(module.technique) as NodeStatus
-            const ring = STATUS_RING[status]
-            const isSelected = selected?.technique === module.technique
-            const required = getRequiredPlanForTechnique(module.technique)
-            const needsPremium = !isAdmin && !hasPlanAccess(userPlan as any, required) && required !== 'started'
-            const modNum = MODULE_NUMBERS[module.technique]
+          {/* Connector line behind nodes */}
+          <div style={{
+            position: 'absolute',
+            top: 10 + nodeSize / 2,
+            left: nodeSize / 2,
+            right: nodeSize / 2,
+            height: 2,
+            background: `linear-gradient(90deg, ${cfg.color}60, ${cfg.color}25)`,
+            borderRadius: 2,
+          }} />
 
-            // Short label (first word, max 6 chars)
-            const words = module.title.split(' ')
-            const shortLabel = words[words.length - 1].slice(0, 7)
+          {/* Nodes row */}
+          <div style={{
+            display: 'flex',
+            justifyContent: isMobile ? 'flex-start' : 'space-between',
+            alignItems: 'flex-start',
+            gap: isMobile ? 0 : 0,
+          }}>
+            {modules.map((module, idx) => {
+              const status = getStatus(module.technique) as NodeStatus
+              const ring = STATUS_RING[status]
+              const isSelected = selected?.technique === module.technique
+              const required = getRequiredPlanForTechnique(module.technique)
+              const needsPremium = !isAdmin && !hasPlanAccess(userPlan as any, required) && required !== 'started'
+              const modNum = MODULE_NUMBERS[module.technique]
+              const shortLabel = SHORT_LABELS[module.technique] ?? module.technique.slice(0, 5)
 
-            return (
-              <motion.button
-                key={module.technique}
-                onClick={() => onSelect(module)}
-                title={module.title}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 6,
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: 0,
-                  flex: 1,
-                  position: 'relative',
-                }}
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.95 }}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04, type: 'spring', stiffness: 320 }}
-              >
-                {/* Node circle */}
-                <div
-                  className={status === 'available' ? 'pulse-available' : ''}
+              return (
+                <motion.button
+                  key={module.technique}
+                  onClick={() => onSelect(module)}
+                  title={module.title}
                   style={{
-                    width: nodeSize,
-                    height: nodeSize,
-                    borderRadius: '50%',
-                    background: ring.bg,
-                    border: `2px solid ${isSelected ? cfg.color : ring.border}`,
-                    boxShadow: isSelected
-                      ? `${ring.shadow}, 0 0 0 3px ${cfg.color}55`
-                      : ring.shadow,
                     display: 'flex',
+                    flexDirection: 'column',
                     alignItems: 'center',
-                    justifyContent: 'center',
+                    gap: 6,
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    // Generous tap target padding
+                    padding: isMobile ? `0 ${(nodeMinWidth - nodeSize) / 2}px` : '0',
+                    flex: isMobile ? 'none' : 1,
+                    minWidth: isMobile ? nodeMinWidth : 'auto',
                     position: 'relative',
-                    transition: 'box-shadow 0.2s, border-color 0.2s',
-                    flexShrink: 0,
+                    WebkitTapHighlightColor: 'transparent',
                   }}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.93 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.04, type: 'spring', stiffness: 320 }}
                 >
-                  <span style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1 }}>
-                    {STATUS_ICON[status]}
-                  </span>
+                  {/* Node circle */}
+                  <div
+                    className={status === 'available' ? 'pulse-available' : ''}
+                    style={{
+                      width: nodeSize,
+                      height: nodeSize,
+                      borderRadius: '50%',
+                      background: ring.bg,
+                      border: `2px solid ${isSelected ? cfg.color : ring.border}`,
+                      boxShadow: isSelected
+                        ? `${ring.shadow}, 0 0 0 3px ${cfg.color}55`
+                        : ring.shadow,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      position: 'relative',
+                      transition: 'box-shadow 0.2s, border-color 0.2s',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span style={{ fontSize: isNarrow ? 12 : isMobile ? 14 : 16, lineHeight: 1 }}>
+                      {STATUS_ICON[status]}
+                    </span>
 
-                  {/* Module number badge */}
-                  <div style={{
-                    position: 'absolute',
-                    top: -8,
-                    right: -4,
-                    background: '#0D0D16',
-                    border: `1px solid ${cfg.border}`,
-                    borderRadius: 6,
-                    padding: '0 4px',
-                    fontFamily: '"DM Mono", monospace',
-                    fontSize: 9,
-                    fontWeight: 700,
-                    color: status === 'locked' ? 'rgba(255,255,255,0.3)' : cfg.color,
-                    lineHeight: '16px',
-                  }}>
-                    {modNum}
-                  </div>
-
-                  {/* Premium crown */}
-                  {needsPremium && status === 'locked' && (
+                    {/* Module number badge */}
                     <div style={{
                       position: 'absolute',
-                      bottom: -6,
+                      top: -8,
                       right: -4,
-                      fontSize: 10,
-                      lineHeight: 1,
-                    }}>👑</div>
-                  )}
-                </div>
+                      background: '#0D0D16',
+                      border: `1px solid ${cfg.border}`,
+                      borderRadius: 5,
+                      padding: '0 3px',
+                      fontFamily: '"DM Mono", monospace',
+                      fontSize: 8,
+                      fontWeight: 700,
+                      color: status === 'locked' ? 'rgba(255,255,255,0.3)' : cfg.color,
+                      lineHeight: '15px',
+                      pointerEvents: 'none',
+                    }}>
+                      {modNum}
+                    </div>
 
-                {/* Label */}
-                <span style={{
-                  fontFamily: '"DM Mono", monospace',
-                  fontSize: isMobile ? 9 : 10,
-                  fontWeight: 600,
-                  color: status === 'locked' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.65)',
-                  textAlign: 'center',
-                  maxWidth: nodeSize + 8,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  letterSpacing: '0.03em',
-                }}>
-                  {shortLabel}
-                </span>
-              </motion.button>
-            )
-          })}
+                    {/* Premium crown */}
+                    {needsPremium && status === 'locked' && (
+                      <div style={{
+                        position: 'absolute',
+                        bottom: -5,
+                        right: -3,
+                        fontSize: 9,
+                        lineHeight: 1,
+                        pointerEvents: 'none',
+                      }}>👑</div>
+                    )}
+                  </div>
+
+                  {/* Label */}
+                  <span style={{
+                    fontFamily: '"DM Mono", monospace',
+                    fontSize: labelSize,
+                    fontWeight: 600,
+                    color: status === 'locked' ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.6)',
+                    textAlign: 'center',
+                    width: nodeSize + 4,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    letterSpacing: '0.02em',
+                    pointerEvents: 'none',
+                  }}>
+                    {shortLabel}
+                  </span>
+                </motion.button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -352,30 +416,38 @@ function PhaseSection({
           onClick={onQuiz}
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            padding: isMobile ? '9px 16px' : '10px 20px',
+            padding: isNarrow ? '9px 12px' : isMobile ? '10px 16px' : '11px 20px',
             background: `linear-gradient(135deg, ${cfg.color}cc, ${cfg.color})`,
             border: `1px solid ${cfg.border}`,
             borderRadius: 10, color: '#fff',
-            fontSize: isMobile ? 13 : 14, fontWeight: 700, cursor: 'pointer',
+            fontSize: isNarrow ? 12 : isMobile ? 13 : 14,
+            fontWeight: 700, cursor: 'pointer',
             boxShadow: `0 0 16px ${cfg.glow}`,
             fontFamily: '"Syne", system-ui, sans-serif',
             width: '100%',
-          }}
+            WebkitTapHighlightColor: 'transparent',
+          } as React.CSSProperties}
         >
           <span>⚡</span>
-          <span>{cfg.quizLabel} — Testar conhecimentos</span>
+          <span>
+            {isMobile ? cfg.quizLabel : `${cfg.quizLabel} — Testar conhecimentos`}
+          </span>
         </button>
       ) : (
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-          padding: isMobile ? '8px 14px' : '9px 18px',
+          padding: isNarrow ? '7px 10px' : isMobile ? '8px 14px' : '9px 18px',
           background: 'rgba(39,39,42,0.5)',
           border: '1px solid #3f3f46',
-          borderRadius: 10, color: '#52525b', fontSize: 12,
+          borderRadius: 10, color: '#52525b',
+          fontSize: isNarrow ? 10 : 12,
           fontFamily: '"DM Mono", monospace',
+          textAlign: 'center',
         }}>
           <span>🔒</span>
-          <span>{cfg.quizLabel} — {quizProgress}</span>
+          <span style={{ minWidth: 0 }}>
+            {isMobile ? `${cfg.quizLabel} — ${quizProgress}` : `${cfg.quizLabel} — ${quizProgress}`}
+          </span>
         </div>
       )}
     </div>
@@ -389,6 +461,7 @@ export default function SkillTreePage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const isNarrow = useIsMobile(430)
+  const isTablet = useIsMobile(1024)
   const [selected, setSelected] = useState<ModuleDefinition | null>(null)
 
   // Quiz unlock checks
@@ -419,46 +492,55 @@ export default function SkillTreePage() {
   return (
     <AppShell>
       <div style={{
-        padding: isMobile ? (isNarrow ? '14px 12px' : '16px 14px') : '28px 28px',
+        padding: isMobile
+          ? (isNarrow ? '14px 10px' : '16px 14px')
+          : isTablet ? '22px 20px' : '28px 32px',
         display: 'flex',
         flexDirection: 'column',
-        gap: isMobile ? 12 : 16,
-        maxWidth: 860,
+        gap: isMobile ? 10 : isTablet ? 14 : 16,
+        maxWidth: isTablet ? 720 : 880,
         margin: '0 auto',
         width: '100%',
         boxSizing: 'border-box',
+        // Extra bottom clearance for mobile bottom nav bar
+        paddingBottom: isMobile ? 88 : isTablet ? 32 : 40,
       }}>
         {/* Header */}
         <div>
           <h1 style={{
             fontFamily: '"Syne", system-ui, sans-serif',
-            fontSize: isMobile ? 22 : 26,
+            fontSize: isNarrow ? 20 : isMobile ? 22 : 26,
             fontWeight: 800, color: '#F8F8FF', margin: 0, letterSpacing: '-0.5px',
           }}>
             Mapa de Técnicas
           </h1>
-          <p style={{ fontSize: isMobile ? 13 : 14, color: '#9CA3AF', margin: '4px 0 0' }}>
+          <p style={{ fontSize: isNarrow ? 12 : isMobile ? 13 : 14, color: '#9CA3AF', margin: '4px 0 0' }}>
             Sua jornada do básico ao domínio absoluto
           </p>
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        {/* Legend — compact on narrow */}
+        <div style={{
+          display: 'flex',
+          gap: isNarrow ? 8 : 12,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+        }}>
           {([
-            ['locked', '#1A1A26', 'rgba(255,255,255,0.1)', 'Bloqueado'],
-            ['available', 'rgba(124,58,237,0.18)', '#7C3AED', 'Disponível'],
-            ['in_progress', 'rgba(124,58,237,0.28)', '#9F7AEA', 'Em progresso'],
-            ['completed', 'rgba(16,185,129,0.18)', '#10B981', 'Concluído'],
-            ['mastered', 'rgba(245,158,11,0.22)', '#F59E0B', 'Dominado'],
-          ] as const).map(([, bg, border, label]) => (
-            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: 10, borderRadius: '50%', background: bg, border: `1.5px solid ${border}` }} />
-              <span style={{ fontSize: 11, color: '#9CA3AF', fontFamily: '"DM Mono", monospace' }}>{label}</span>
+            ['#1A1A26', 'rgba(255,255,255,0.1)', 'Bloqueado'],
+            ['rgba(124,58,237,0.18)', '#7C3AED', 'Disponível'],
+            ['rgba(124,58,237,0.28)', '#9F7AEA', 'Em progresso'],
+            ['rgba(16,185,129,0.18)', '#10B981', 'Concluído'],
+            ['rgba(245,158,11,0.22)', '#F59E0B', 'Dominado'],
+          ] as const).map(([bg, border, label]) => (
+            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: bg, border: `1.5px solid ${border}`, flexShrink: 0 }} />
+              <span style={{ fontSize: isNarrow ? 10 : 11, color: '#9CA3AF', fontFamily: '"DM Mono", monospace' }}>{label}</span>
             </div>
           ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ fontSize: 10 }}>👑</span>
-            <span style={{ fontSize: 11, color: '#9CA3AF', fontFamily: '"DM Mono", monospace' }}>Premium</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 9 }}>👑</span>
+            <span style={{ fontSize: isNarrow ? 10 : 11, color: '#9CA3AF', fontFamily: '"DM Mono", monospace' }}>Premium</span>
           </div>
         </div>
 
@@ -474,16 +556,33 @@ export default function SkillTreePage() {
             isAdmin={isAdmin}
             isMobile={isMobile}
             isNarrow={isNarrow}
+            isTablet={isTablet}
             quizUnlocked={unlocked}
             quizProgress={progress}
             onSelect={m => setSelected(selected?.technique === m.technique ? null : m)}
             onQuiz={() => navigate(`/phase-quiz/${phase}`)}
           />
         ))}
-
-        {/* Bottom padding for mobile nav */}
-        {isMobile && <div style={{ height: 16 }} />}
       </div>
+
+      {/* Mobile backdrop — tap outside to close detail panel */}
+      <AnimatePresence>
+        {selected && isMobile && (
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={() => setSelected(null)}
+            style={{
+              position: 'fixed', inset: 0,
+              background: 'rgba(0,0,0,0.45)',
+              zIndex: 215,
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Detail panel */}
       <AnimatePresence>
