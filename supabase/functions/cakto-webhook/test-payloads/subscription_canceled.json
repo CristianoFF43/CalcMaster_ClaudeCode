@@ -1,0 +1,24 @@
+{
+  "secret": "c34337ce4a21548425d3a98ae1d05b2ee6220c83e61adee2c0d3e9ffea525590",
+  "event": "subscription_canceled",
+  "data": {
+    "id": "b1234567-0000-0000-0000-000000000002",
+    "customer": {
+      "name": "João Teste",
+      "email": "joao@teste.com",
+      "phone": "85999999999",
+      "docNumber": "123.456.789-00"
+    },
+    "offer": {
+      "id": "encsrnp_814929",
+      "name": "Calc Master Mensal",
+      "price": 19.90
+    },
+    "product": {
+      "id": "calcmaster-001",
+      "name": "CalcMaster"
+    },
+    "status": "cancelled",
+    "amount": 19.90
+  }
+}
