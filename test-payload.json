@@ -1,0 +1,1 @@
+﻿{"secret":"4e33924d-10c3-4588-ba31-d17890df2bb7","event":"purchase_approved","data":{"id":"test-123","customer":{"name":"Teste","email":"teste@teste.com"},"offer":{"id":"encsrnp_814929","name":"Calc Master Mensal","price":19.90},"product":{"id":"prod-1","name":"CalcMaster"},"status":"paid","amount":19.90}}

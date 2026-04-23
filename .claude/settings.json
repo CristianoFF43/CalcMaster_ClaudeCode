@@ -15,7 +15,10 @@
       "mcp__plugin_context-mode_context-mode__ctx_execute",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index",
+      "Read(//d/d/NEGÓCIOS/AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/src/components/lesson/**)",
+      "Read(//d/NEGÓCIOS/AUTOMAÇÕES_AUTOMAÇÕES_PROGRAMAS_APP/CALCMASTER_APP_CLADECODE/src/pages/skill-tree/**)"
     ]
   }
 }
