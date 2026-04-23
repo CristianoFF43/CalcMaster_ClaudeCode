@@ -7,11 +7,12 @@ export async function logAudit(
   entityId: string | null,
   meta?: Record<string, unknown>,
 ) {
-  await (supabase as any).from('audit_logs').insert({
+  const { error } = await (supabase as any).from('audit_logs').insert({
     actor_id: actorId,
     action,
     entity,
     entity_id: entityId,
     meta: meta ?? null,
   })
+  if (error) console.error('[audit] insert failed:', error)
 }
