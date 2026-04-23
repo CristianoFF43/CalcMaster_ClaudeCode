@@ -10,6 +10,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
+const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? ''
+const APP_URL = Deno.env.get('APP_URL') ?? 'https://calcmaster.com'
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
@@ -32,6 +35,188 @@ const PRODUCT_CONFIGS: Record<string, { name: string }> = {
   default: { name: 'CalcMaster' },
 }
 
+function planLabel(plan: 'monthly' | 'annual'): string {
+  return plan === 'annual' ? 'Anual' : 'Mensal'
+}
+
+function formatDateBR(iso: string): string {
+  const d = new Date(iso)
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const year = d.getFullYear()
+  return `${day}/${month}/${year}`
+}
+
+function buildSubscriptionActivatedEmailHTML(params: {
+  customerName: string
+  plan: 'monthly' | 'annual'
+  expiresAtISO: string
+  productName: string
+}) {
+  const { customerName, plan, expiresAtISO, productName } = params
+  const planName = planLabel(plan)
+  const expiresAt = formatDateBR(expiresAtISO)
+  const priceText = plan === 'annual' ? 'R$ 97,90/ano' : 'R$ 19,90/mes'
+  const headline = plan === 'annual'
+    ? 'Assinatura anual ativada com sucesso!'
+    : 'Assinatura mensal ativada com sucesso!'
+  const benefit = plan === 'annual'
+    ? 'Voce garantiu o melhor custo-beneficio para acelerar sua evolucao.'
+    : 'Seu acesso premium ja esta liberado para voce continuar evoluindo.'
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CalcMaster - Assinatura ativada</title>
+</head>
+<body style="margin:0;padding:0;background:#0A0A0F;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0A0A0F;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="580" cellpadding="0" cellspacing="0" style="max-width:580px;width:100%;">
+          <tr>
+            <td align="center" style="padding-bottom:28px;">
+              <table cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background:linear-gradient(135deg,#7C3AED,#6D28D9);border-radius:16px;padding:14px 28px;">
+                    <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:1px;">CalcMaster</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#12121A;border:1px solid rgba(124,58,237,0.3);border-radius:20px;padding:44px 40px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="padding-bottom:8px;">
+                    <div style="font-size:48px;line-height:1;">🎉</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-bottom:6px;">
+                    <span style="font-size:26px;font-weight:800;color:#F8F8FF;letter-spacing:-0.5px;">${headline}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-bottom:28px;">
+                    <span style="font-size:15px;color:#9CA3AF;line-height:1.6;">
+                      Ola, <strong style="color:#F8F8FF;">${customerName}</strong>.<br/>
+                      Seu pagamento foi aprovado e seu acesso premium no <strong style="color:#F8F8FF;">${productName}</strong> esta ativo.<br/>
+                      ${benefit}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-bottom:24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td width="49%" style="padding:12px;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);border-radius:12px;">
+                          <div style="font-size:11px;color:#A78BFA;text-transform:uppercase;letter-spacing:.5px;">Plano</div>
+                          <div style="font-size:17px;color:#F8F8FF;font-weight:700;margin-top:4px;">${planName}</div>
+                          <div style="font-size:12px;color:#9CA3AF;margin-top:2px;">${priceText}</div>
+                        </td>
+                        <td width="2%"></td>
+                        <td width="49%" style="padding:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:12px;">
+                          <div style="font-size:11px;color:#10B981;text-transform:uppercase;letter-spacing:.5px;">Validade atual</div>
+                          <div style="font-size:17px;color:#F8F8FF;font-weight:700;margin-top:4px;">${expiresAt}</div>
+                          <div style="font-size:12px;color:#9CA3AF;margin-top:2px;">Assinatura ativa</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-bottom:24px;">
+                    <a href="${APP_URL}/dashboard" style="display:inline-block;padding:16px 42px;background:linear-gradient(135deg,#7C3AED,#6D28D9);border-radius:12px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.2px;">
+                      Acessar meu dashboard
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:14px 18px;">
+                    <span style="font-size:12px;color:#9CA3AF;line-height:1.6;">
+                      Dica: se o acesso premium nao aparecer imediatamente, saia e entre novamente na conta.
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding-top:28px;">
+              <p style="font-size:12px;color:#4B5563;margin:0 0 6px;">
+                Enviado por <strong style="color:#6B7280;">CalcMaster</strong>
+              </p>
+              <p style="font-size:11px;color:#374151;margin:0;">
+                © 2026 CalcMaster. Todos os direitos reservados.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+}
+
+async function sendSubscriptionActivatedEmail(params: {
+  toEmail: string
+  customerName: string
+  plan: 'monthly' | 'annual'
+  expiresAtISO: string
+  productName: string
+}) {
+  if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) return
+
+  try {
+    const planName = planLabel(params.plan)
+    const expiresAt = formatDateBR(params.expiresAtISO)
+    const subject = params.plan === 'annual'
+      ? 'Assinatura anual ativada - CalcMaster'
+      : 'Assinatura mensal ativada - CalcMaster'
+
+    const html = buildSubscriptionActivatedEmailHTML({
+      customerName: params.customerName,
+      plan: params.plan,
+      expiresAtISO: params.expiresAtISO,
+      productName: params.productName,
+    })
+
+    const text = [
+      `Ola, ${params.customerName}.`,
+      `Seu pagamento foi aprovado e seu acesso premium no ${params.productName} esta ativo.`,
+      `Plano: ${planName}.`,
+      `Validade atual: ${expiresAt}.`,
+      `Acesse: ${APP_URL}/dashboard`,
+    ].join('\n')
+
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: RESEND_FROM_EMAIL,
+        to: [params.toEmail],
+        subject,
+        html,
+        text,
+      }),
+    })
+
+    if (!response.ok) {
+      const err = await response.text()
+      console.error('Resend error:', err)
+    }
+  } catch (err) {
+    console.error('Resend request failed:', err)
+  }
+}
 // ─── Identifica plano pelo offer.id ──────────────────────────
 function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: number } | null {
   if (offerId === Deno.env.get('CAKTO_OFFER_MONTHLY_ID')) return { plan: 'monthly', days: 30 }
@@ -51,6 +236,7 @@ Deno.serve(async (req: Request) => {
     return new Response('Method not allowed', { status: 405 })
   }
 
+  try {
   let body: Record<string, unknown>
   try {
     body = await req.json()
@@ -164,6 +350,13 @@ Deno.serve(async (req: Request) => {
   // 7. Processa evento
   let profileUpdate: Record<string, unknown> = {}
   let processingError: string | null = null
+  let activationEmailPayload: {
+    toEmail: string
+    customerName: string
+    plan: 'monthly' | 'annual'
+    expiresAtISO: string
+    productName: string
+  } | null = null
 
   if (event === EVENT_NAMES.PURCHASE_APPROVED || event === EVENT_NAMES.SUBSCRIPTION_RENEWED) {
     const planInfo = identifyPlan(offerId)
@@ -194,6 +387,18 @@ Deno.serve(async (req: Request) => {
       plan: planToLegacy(planInfo.plan),
     }
 
+    if (event === EVENT_NAMES.PURCHASE_APPROVED) {
+      const customerName = String(customer.name ?? customer.first_name ?? 'Aluno(a)').trim() || 'Aluno(a)'
+      const productName = PRODUCT_CONFIGS[String(product.id ?? 'default')]?.name ?? PRODUCT_CONFIGS.default.name
+      activationEmailPayload = {
+        toEmail: email,
+        customerName,
+        plan: planInfo.plan,
+        expiresAtISO: expiresAt.toISOString(),
+        productName,
+      }
+    }
+
   } else if (event === EVENT_NAMES.SUBSCRIPTION_CANCELED) {
     // Mantém acesso até expires_at — só muda o status
     profileUpdate = {
@@ -221,17 +426,32 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  if (!processingError && activationEmailPayload) {
+    await sendSubscriptionActivatedEmail(activationEmailPayload)
+  }
+
   // 8. Audit log no sistema legado
-  await supabase.from('audit_logs').insert({
+  const { error: auditError } = await supabase.from('audit_logs').insert({
     action:    `cakto_${event}`,
     entity:    'subscription',
     entity_id: txId || userId,
     meta:      { email, offer_id: offerId, product_id: product.id ?? null },
-  }).catch(() => {}) // non-blocking
+  })
+  if (auditError) {
+    console.error('Audit insert error:', auditError.message)
+  }
 
   await markProcessed(logId, processingError)
 
   return json200({ ok: true, event, email, processed: !processingError })
+  } catch (err) {
+    const requestId = crypto.randomUUID()
+    console.error(`Unhandled cakto-webhook error [${requestId}]:`, err)
+    return new Response(JSON.stringify({ ok: false, error: 'internal_error', requestId }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 })
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -254,3 +474,5 @@ function json200(body: unknown): Response {
     headers: { 'Content-Type': 'application/json' },
   })
 }
+
+

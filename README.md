@@ -75,6 +75,9 @@ supabase functions deploy webhook-payment --no-verify-jwt
 Secrets esperados no Supabase:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `WEBHOOK_SECRET`
+- `RESEND_API_KEY` (envio de e-mails transacionais)
+- `RESEND_FROM_EMAIL` (ex.: `CalcMaster <noreply@seu-dominio.com>`)
+- `APP_URL` (ex.: `https://app.calcmaster.com`)
 
 ## Deploy frontend
 
