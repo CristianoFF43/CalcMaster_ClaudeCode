@@ -81,12 +81,28 @@ export default function MethodsIntroCard() {
   const hPad = isNarrow ? 14 : isMobile ? 18 : 24
 
   return (
-    <div style={{
-      background: '#18181b',
-      border: '1px solid #3f3f46',
-      borderRadius: 14,
-      overflow: 'hidden',
-    }}>
+    <motion.div
+      animate={isExpanded ? {
+        boxShadow: 'none',
+      } : {
+        boxShadow: [
+          '0 0 0px rgba(124,58,237,0)',
+          '0 0 14px rgba(124,58,237,0.35)',
+          '0 0 0px rgba(124,58,237,0)',
+        ],
+      }}
+      transition={isExpanded ? { duration: 0 } : {
+        duration: 2.4,
+        repeat: Infinity,
+        ease: 'easeInOut',
+      }}
+      style={{
+        background: '#18181b',
+        border: '1px solid #3f3f46',
+        borderRadius: 14,
+        overflow: 'hidden',
+      }}
+    >
       {/* ── Cabeçalho (sempre visível) ── */}
       <button
         onClick={() => isExpanded ? collapse() : setIsExpanded(true)}
@@ -248,7 +264,7 @@ export default function MethodsIntroCard() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   )
 }
 
