@@ -28,6 +28,13 @@ export interface Database {
           onboarding_done: boolean
           created_at: string
           updated_at: string
+          subscription_status: 'free' | 'active' | 'expired' | 'cancelled' | null
+          subscription_plan: 'monthly' | 'annual' | null
+          subscription_expires_at: string | null
+          subscription_started_at: string | null
+          cakto_customer_id: string | null
+          cakto_subscription_id: string | null
+          cakto_last_offer_id: string | null
         }
         Insert: {
           id: string
@@ -41,6 +48,13 @@ export interface Database {
           streak_freeze_count?: number
           last_activity_date?: string | null
           onboarding_done?: boolean
+          subscription_status?: 'free' | 'active' | 'expired' | 'cancelled' | null
+          subscription_plan?: 'monthly' | 'annual' | null
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          cakto_customer_id?: string | null
+          cakto_subscription_id?: string | null
+          cakto_last_offer_id?: string | null
         }
         Update: {
           display_name?: string | null
@@ -53,6 +67,13 @@ export interface Database {
           last_activity_date?: string | null
           onboarding_done?: boolean
           updated_at?: string
+          subscription_status?: 'free' | 'active' | 'expired' | 'cancelled' | null
+          subscription_plan?: 'monthly' | 'annual' | null
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          cakto_customer_id?: string | null
+          cakto_subscription_id?: string | null
+          cakto_last_offer_id?: string | null
         }
       }
       user_roles: {
