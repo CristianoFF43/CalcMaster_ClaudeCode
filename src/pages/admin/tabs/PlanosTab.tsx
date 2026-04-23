@@ -354,10 +354,23 @@ export default function PlanosTab() {
                 <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{fmtDate(u.created_at)}</span>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {(['started', 'pro', 'plus'] as PlanTier[]).filter(p => p !== tier).map(p => {
+                    const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(tier)
                     const pc = PLAN_CFG[p]
+                    const btnColor  = isDowngrade ? '#EF4444' : pc.color
+                    const btnBg     = isDowngrade ? 'rgba(239,68,68,0.1)' : pc.bg
+                    const btnBorder = isDowngrade ? 'rgba(239,68,68,0.35)' : pc.border
+                    const arrow     = isDowngrade ? '↓' : '↑'
                     return (
-                      <button key={p} onClick={() => changePlan(u.id, p)} disabled={changing === u.id} style={{ padding: '3px 9px', borderRadius: 6, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.5 : 1, fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 11, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, transition: 'all 0.15s' }}>
-                        {changing === u.id ? '...' : `→ ${pc.label}`}
+                      <button
+                        key={p}
+                        onClick={() => {
+                          if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${pc.label}?`)) return
+                          changePlan(u.id, p)
+                        }}
+                        disabled={changing === u.id}
+                        style={{ padding: '3px 9px', borderRadius: 6, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.5 : 1, fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 11, fontWeight: 600, background: btnBg, color: btnColor, border: `1px solid ${btnBorder}`, transition: 'all 0.15s' }}
+                      >
+                        {changing === u.id ? '...' : `${arrow} ${pc.label}`}
                       </button>
                     )
                   })}
