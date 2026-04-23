@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { logAudit } from '@/lib/audit'
 import { CURRICULUM, PHASE_LABELS } from '@/constants/curriculum'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
@@ -59,6 +60,7 @@ export default function PlanosTab() {
   const [openPlan, setOpenPlan]     = useState<PlanTier | null>(null)
   const [dau, setDau]               = useState(0)
   const [completed, setCompleted]   = useState(0)
+  const [adminId, setAdminId]       = useState<string | null>(null)
 
   async function fetchAll() {
     setLoading(true)
@@ -85,13 +87,19 @@ export default function PlanosTab() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchAll() }, [])
+  useEffect(() => {
+    fetchAll()
+    supabase.auth.getUser().then(({ data }) => setAdminId(data.user?.id ?? null))
+  }, [])
 
   async function changePlan(userId: string, plan: PlanTier) {
     setChanging(userId)
+    const fromPlan = users.find(u => u.id === userId)?.plan ?? 'started'
     const update: Record<string, unknown> = { plan }
     if (plan === 'pro') update['pro_started_at'] = new Date().toISOString()
     await (supabase as any).from('profiles').update(update).eq('id', userId)
+    const action = PLAN_ORDER.indexOf(plan) > PLAN_ORDER.indexOf(fromPlan as PlanTier) ? 'promote' : 'update'
+    await logAudit(adminId, action, 'profiles', userId, { from: fromPlan, to: plan })
     await fetchAll()
     setChanging(null)
   }

@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { logAudit } from '@/lib/audit'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface UserRow {
@@ -43,6 +44,8 @@ export default function UsersTab() {
   const [inviting, setInviting]   = useState(false)
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
+  const [adminId, setAdminId] = useState<string | null>(null)
+
   // Ações por linha
   const [changing, setChanging] = useState<string | null>(null)
   const [resending, setResending] = useState<string | null>(null)
@@ -61,13 +64,19 @@ export default function UsersTab() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchUsers() }, [])
+  useEffect(() => {
+    fetchUsers()
+    supabase.auth.getUser().then(({ data }) => setAdminId(data.user?.id ?? null))
+  }, [])
 
-  async function changePlan(userId: string, plan: string) {
+  async function changePlan(userId: string, fromPlan: string, toPlan: string) {
     setChanging(userId)
-    const update: Record<string, unknown> = { plan }
-    if (plan === 'pro') update['pro_started_at'] = new Date().toISOString()
+    const update: Record<string, unknown> = { plan: toPlan }
+    if (toPlan === 'pro') update['pro_started_at'] = new Date().toISOString()
     await (supabase as any).from('profiles').update(update).eq('id', userId)
+    const action = PLAN_ORDER.indexOf(toPlan) > PLAN_ORDER.indexOf(fromPlan) ? 'promote' : 'update'
+    const targetUser = users.find(u => u.id === userId)
+    await logAudit(adminId, action, 'profiles', userId, { from: fromPlan, to: toPlan, email: targetUser?.email })
     await fetchUsers()
     setChanging(null)
   }
@@ -75,6 +84,7 @@ export default function UsersTab() {
   async function resendMagicLink(userId: string, email: string) {
     setResending(userId)
     await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } })
+    await logAudit(adminId, 'login', 'users', userId, { email })
     setResending(null)
     setResendOk(userId)
     setTimeout(() => setResendOk(null), 3000)
@@ -93,6 +103,7 @@ export default function UsersTab() {
     if (error) {
       setInviteMsg({ ok: false, text: `Erro: ${error.message}` })
     } else {
+      await logAudit(adminId, 'create', 'users', null, { email: em })
       setInviteMsg({ ok: true, text: `Link de acesso enviado para ${em}. O usuário aparecerá aqui após o primeiro login.` })
       setInviteEmail('')
     }
@@ -100,9 +111,9 @@ export default function UsersTab() {
 
   async function deleteUser(userId: string) {
     setDeleting(userId)
-    // Remove da tabela profiles (dados do usuário)
-    // A conta de autenticação permanece — remova manualmente no Supabase Auth se necessário
+    const targetUser = users.find(u => u.id === userId)
     await (supabase as any).from('profiles').delete().eq('id', userId)
+    await logAudit(adminId, 'delete', 'profiles', userId, { email: targetUser?.email, plan: targetUser?.plan })
     setDeleting(null)
     setConfirmDel(null)
     await fetchUsers()
@@ -225,7 +236,7 @@ export default function UsersTab() {
                             <button key={p}
                               onClick={() => {
                                 if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${pc.label}?`)) return
-                                changePlan(u.id, p)
+                                changePlan(u.id, u.plan, p)
                               }}
                               disabled={changing === u.id}
                               style={{ padding: '4px 10px', background: btnBg, border: `1px solid ${btnBorder}`, borderRadius: 7, color: btnColor, fontSize: 11, fontWeight: 600, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
