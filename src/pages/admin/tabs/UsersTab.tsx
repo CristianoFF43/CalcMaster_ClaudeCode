@@ -18,11 +18,13 @@ interface UserRow {
   created_at: string
 }
 
-const PLAN_CFG: Record<string, { color: string; bg: string; border: string }> = {
-  started: { color: '#9CA3AF', bg: 'rgba(107,114,128,0.15)', border: 'rgba(107,114,128,0.3)' },
-  pro:     { color: '#A78BFA', bg: 'rgba(124,58,237,0.15)',  border: 'rgba(124,58,237,0.3)'  },
-  plus:    { color: '#F59E0B', bg: 'rgba(245,158,11,0.15)',  border: 'rgba(245,158,11,0.3)'  },
+const PLAN_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  started: { label: 'Started', color: '#9CA3AF', bg: 'rgba(107,114,128,0.15)', border: 'rgba(107,114,128,0.3)' },
+  pro:     { label: 'Pro',     color: '#A78BFA', bg: 'rgba(124,58,237,0.15)',  border: 'rgba(124,58,237,0.3)'  },
+  plus:    { label: 'Plus',    color: '#F59E0B', bg: 'rgba(245,158,11,0.15)',  border: 'rgba(245,158,11,0.3)'  },
 }
+
+const PLAN_ORDER = ['started', 'pro', 'plus']
 
 function fmtDate(iso: string) {
   const d = new Date(iso)
@@ -42,7 +44,7 @@ export default function UsersTab() {
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   // Ações por linha
-  const [promoting, setPromoting] = useState<string | null>(null)
+  const [changing, setChanging] = useState<string | null>(null)
   const [resending, setResending] = useState<string | null>(null)
   const [resendOk,  setResendOk]  = useState<string | null>(null)
   const [deleting,  setDeleting]  = useState<string | null>(null)  // id em processo de deleção
@@ -61,11 +63,13 @@ export default function UsersTab() {
 
   useEffect(() => { fetchUsers() }, [])
 
-  async function promoteToPremium(userId: string) {
-    setPromoting(userId)
-    await (supabase as any).from('profiles').update({ plan: 'plus' }).eq('id', userId)
+  async function changePlan(userId: string, plan: string) {
+    setChanging(userId)
+    const update: Record<string, unknown> = { plan }
+    if (plan === 'pro') update['pro_started_at'] = new Date().toISOString()
+    await (supabase as any).from('profiles').update(update).eq('id', userId)
     await fetchUsers()
-    setPromoting(null)
+    setChanging(null)
   }
 
   async function resendMagicLink(userId: string, email: string) {
@@ -210,12 +214,25 @@ export default function UsersTab() {
                     <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{u.created_at ? fmtDate(u.created_at) : '—'}</td>
                     <td style={{ ...td }}>
                       <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
-                        {u.plan !== 'plus' && (
-                          <button onClick={() => promoteToPremium(u.id)} disabled={promoting === u.id}
-                            style={{ padding: '4px 10px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: 7, color: '#F59E0B', fontSize: 11, fontWeight: 600, cursor: promoting === u.id ? 'not-allowed' : 'pointer', opacity: promoting === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
-                            {promoting === u.id ? '...' : '→ Plus'}
-                          </button>
-                        )}
+                        {PLAN_ORDER.filter(p => p !== u.plan).map(p => {
+                          const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(u.plan)
+                          const pc = PLAN_CFG[p]
+                          const btnColor  = isDowngrade ? '#EF4444' : pc.color
+                          const btnBg     = isDowngrade ? 'rgba(239,68,68,0.1)' : pc.bg
+                          const btnBorder = isDowngrade ? 'rgba(239,68,68,0.35)' : pc.border
+                          const arrow     = isDowngrade ? '↓' : '↑'
+                          return (
+                            <button key={p}
+                              onClick={() => {
+                                if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${pc.label}?`)) return
+                                changePlan(u.id, p)
+                              }}
+                              disabled={changing === u.id}
+                              style={{ padding: '4px 10px', background: btnBg, border: `1px solid ${btnBorder}`, borderRadius: 7, color: btnColor, fontSize: 11, fontWeight: 600, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
+                              {changing === u.id ? '...' : `${arrow} ${pc.label}`}
+                            </button>
+                          )
+                        })}
                         <button onClick={() => resendMagicLink(u.id, u.email)} disabled={resending === u.id}
                           style={{ padding: '4px 10px', background: resendOk === u.id ? 'rgba(16,185,129,0.12)' : 'rgba(124,58,237,0.12)', border: `1px solid ${resendOk === u.id ? 'rgba(16,185,129,0.35)' : 'rgba(124,58,237,0.35)'}`, borderRadius: 7, color: resendOk === u.id ? '#10B981' : '#A78BFA', fontSize: 11, fontWeight: 600, cursor: resending === u.id ? 'not-allowed' : 'pointer', opacity: resending === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>
                           {resending === u.id ? '...' : resendOk === u.id ? '✓ Enviado' : 'Magic Link'}
