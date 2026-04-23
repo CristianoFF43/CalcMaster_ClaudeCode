@@ -25,8 +25,7 @@ export default function ProfilePage() {
   const handleSignOut = async () => { await signOut(); navigate('/login') }
   const xp    = useXP(user?.id)
   const streak = useStreak(user?.id)
-  const { unlocked: unlockedArr, all: allAchievements } = useAchievements(user?.id)
-  const unlockedIds = unlockedArr.map(a => a.id)
+  const { unlocked: unlockedArr } = useAchievements(user?.id)
   const { progress } = useProgress(user?.id)
   const navigate = useNavigate()
 
@@ -165,21 +164,19 @@ export default function ProfilePage() {
               </button>
             </div>
             <div style={styles.achievRow}>
-              {allAchievements.slice(0, 6).map(ach => {
-                const isUnlocked = unlockedIds.includes(ach.id)
+              {unlockedArr.length === 0 ? (
+                <span style={{ fontSize: 13, color: '#6B7280' }}>
+                  Nenhuma conquista ainda — complete módulos para ganhar!
+                </span>
+              ) : unlockedArr.slice(0, 6).map(ach => {
                 const icon = CATEGORY_ICONS[ach.category] ?? '◆'
                 return (
                   <div
                     key={ach.id}
                     title={ach.title}
-                    style={{
-                      ...styles.achievBadge,
-                      ...(isUnlocked ? styles.achievBadgeUnlocked : styles.achievBadgeLocked),
-                    }}
+                    style={{ ...styles.achievBadge, ...styles.achievBadgeUnlocked }}
                   >
-                    <span style={{ filter: isUnlocked ? 'none' : 'grayscale(1) opacity(0.3)' }}>
-                      {icon}
-                    </span>
+                    {icon}
                   </div>
                 )
               })}

@@ -351,13 +351,12 @@ export async function completeLessonProgress(
     return { xpGained: 0, newAchievements: [], error: 'module_not_found' }
   }
 
-  const newStatus    = accuracy >= 80 ? 'completed' : 'in_progress'
   const now          = new Date().toISOString()
 
   // Busca registros existentes (evita maybeSingle para não quebrar com duplicatas antigas)
   const { data: existingRows, error: selErr } = await (supabase as any)
     .from('user_progress')
-    .select('id, sessions_count, accuracy, best_time')
+    .select('id, sessions_count, accuracy, best_time, status')
     .eq('user_id', userId)
     .eq('module_id', moduleId)
     .order('last_session_at', { ascending: false, nullsFirst: false })
@@ -372,8 +371,15 @@ export async function completeLessonProgress(
     sessions_count: number | null
     accuracy: number | null
     best_time: number | null
+    status: string | null
   }>
   const existing = rows[0] ?? null
+
+  // Nunca regredir: se já estava completed/mastered, mantém; qualquer conclusão chega a 'completed'
+  const existingStatus = existing?.status ?? null
+  const newStatus = (existingStatus === 'mastered' || existingStatus === 'completed')
+    ? existingStatus
+    : 'completed'
 
   const maxAccuracy = rows.reduce((acc, r) => Math.max(acc, r.accuracy ?? 0), 0)
   const maxSessions = rows.reduce((acc, r) => Math.max(acc, r.sessions_count ?? 0), 0)
