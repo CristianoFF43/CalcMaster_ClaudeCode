@@ -44,6 +44,22 @@ function clearCachedAdmin(uid: string) {
   try { sessionStorage.removeItem(adminCacheKey(uid)) } catch {}
 }
 
+// ── Cache de plano ───────────────────────────────────────────
+const planCacheKey = (uid: string) => `cm_plan_${uid}`
+
+function getCachedPlan(uid: string): Plan | null {
+  try {
+    const v = sessionStorage.getItem(planCacheKey(uid))
+    return (v === 'pro' || v === 'plus' || v === 'started') ? v as Plan : null
+  } catch { return null }
+}
+function setCachedPlan(uid: string, plan: Plan) {
+  try { sessionStorage.setItem(planCacheKey(uid), plan) } catch {}
+}
+function clearCachedPlan(uid: string) {
+  try { sessionStorage.removeItem(planCacheKey(uid)) } catch {}
+}
+
 // ── Utilitário: timeout em qualquer Promise ──────────────────
 function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([
@@ -87,17 +103,47 @@ async function checkIsAdmin(userId: string): Promise<boolean> {
   return result
 }
 
-// ── Busca plano do perfil ────────────────────────────────────
+// ── Busca plano do perfil + upgrade lazy Pro→Plus ────────────
 async function fetchPlan(userId: string): Promise<Plan> {
   return withTimeout(
     (async () => {
       try {
         const { data } = await (supabase as any)
           .from('profiles')
-          .select('plan')
+          .select('plan, subscription_status, subscription_plan, subscription_started_at, subscription_expires_at')
           .eq('id', userId)
           .maybeSingle()
-        return ((data as any)?.plan ?? 'started') as Plan
+
+        const rawPlan = ((data as any)?.plan ?? 'started') as Plan
+
+        // Upgrade lazy Pro→Plus: ativo + 7 dias corridos + não expirado
+        if (rawPlan === 'pro' && (data as any)?.subscription_status === 'active') {
+          const startedAt = (data as any).subscription_started_at
+            ? new Date((data as any).subscription_started_at)
+            : null
+          const expiresAt = (data as any).subscription_expires_at
+            ? new Date((data as any).subscription_expires_at)
+            : null
+          const now = new Date()
+          const sevenDaysPassed = startedAt
+            ? now.getTime() - startedAt.getTime() >= 7 * 86_400_000
+            : false
+          const notExpired = expiresAt ? expiresAt > now : false
+
+          if (sevenDaysPassed && notExpired) {
+            ;(supabase as any)
+              .from('profiles')
+              .update({ plan: 'plus' })
+              .eq('id', userId)
+              .then(() => {})
+              .catch(() => {})
+            setCachedPlan(userId, 'plus')
+            return 'plus' as Plan
+          }
+        }
+
+        setCachedPlan(userId, rawPlan)
+        return rawPlan
       } catch { return 'started' as Plan }
     })(),
     5000,
@@ -153,6 +199,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         // INITIAL_SESSION, SIGNED_IN, PASSWORD_RECOVERY
+        // Restaura plano em cache imediatamente — elimina flash de plano gratuito no Mapa
+        const cachedPlan = getCachedPlan(session.user.id)
+        if (cachedPlan) {
+          setState(s => ({
+            ...s,
+            user: session.user,
+            session,
+            plan: cachedPlan,
+            isLoading: false,
+            isReady: true,
+          }))
+        }
+
         const { plan, isAdmin } = await fetchProfile(session.user.id)
         if (!mounted) return
 
@@ -202,7 +261,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // Limpa cache de admin ao sair
     const uid = state.user?.id
-    if (uid) clearCachedAdmin(uid)
+    if (uid) {
+      clearCachedAdmin(uid)
+      clearCachedPlan(uid)
+    }
     await supabase.auth.signOut()
   }, [state.user?.id])
 

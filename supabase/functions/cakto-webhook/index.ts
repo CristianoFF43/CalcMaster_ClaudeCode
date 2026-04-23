@@ -40,8 +40,9 @@ function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: numb
 }
 
 // ─── Converte plan para o legado profiles.plan ───────────────
-function planToLegacy(plan: 'monthly' | 'annual'): 'pro' | 'plus' {
-  return plan === 'annual' ? 'plus' : 'pro'
+// Ambos os planos começam em 'pro'; Plus é desbloqueado após 7 dias de assinatura ativa
+function planToLegacy(_plan: 'monthly' | 'annual'): 'pro' {
+  return 'pro'
 }
 
 // ─── Handler principal ────────────────────────────────────────
