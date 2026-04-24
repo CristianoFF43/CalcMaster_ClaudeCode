@@ -71,15 +71,58 @@ export default function ResetPasswordPage() {
         return
       }
 
-      // Sempre normaliza links de recovery via /auth/callback para evitar
-      // conflitos entre detectSessionInUrl e exchanges duplicados.
-      if (hasInboundAuthPayload()) {
-        const query = window.location.search ?? ''
-        const hash = window.location.hash ?? ''
-        window.location.replace(`/auth/callback${query}${hash}`)
+      const code = getAuthParam('code')
+      const accessToken = getAuthParam('access_token')
+      const refreshToken = getAuthParam('refresh_token')
+      const tokenHash = getAuthParam('token_hash')
+      const type = getAuthParam('type')
+
+      // 1) PKCE/code flow
+      if (code) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+        if (!mounted) return
+        if (error || !data.session) {
+          setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
+          setStep('error')
+          return
+        }
+        openForm()
         return
       }
 
+      // 2) Hash token flow (access + refresh)
+      if (accessToken && refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        })
+        if (!mounted) return
+        if (error || !data.session) {
+          setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
+          setStep('error')
+          return
+        }
+        openForm()
+        return
+      }
+
+      // 3) token_hash flow (algumas configs/templates)
+      if (tokenHash && type === 'recovery') {
+        const { data, error } = await supabase.auth.verifyOtp({
+          type: 'recovery',
+          token_hash: tokenHash,
+        })
+        if (!mounted) return
+        if (error || !data.session) {
+          setLinkError('Link invalido ou expirado. Solicite um novo.')
+          setStep('error')
+          return
+        }
+        openForm()
+        return
+      }
+
+      // 4) Sem payload: usa sessão ativa, se existir.
       const { data: { session } } = await supabase.auth.getSession()
       if (session) {
         openForm()
@@ -97,7 +140,11 @@ export default function ResetPasswordPage() {
 
       timeoutId = setTimeout(() => {
         if (!mounted) return
-        setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
+        setLinkError(
+          hasInboundAuthPayload()
+            ? 'Nao foi possivel validar o link de redefinicao. Solicite um novo.'
+            : 'Sessao de recuperacao nao encontrada. Abra o link recebido por e-mail.'
+        )
         setStep('error')
       }, 10000)
     }

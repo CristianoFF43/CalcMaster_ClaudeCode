@@ -40,6 +40,9 @@ export default function AuthCallback() {
       const code = getAuthParam('code')
       const errorDescription = getAuthParam('error_description')
       const errorCode = getAuthParam('error_code')
+      const search = window.location.search ?? ''
+      const hash = window.location.hash ?? ''
+      const suffix = `${search}${hash}`
 
       if ((errorCode || errorDescription) && !done) {
         done = true
@@ -47,13 +50,17 @@ export default function AuthCallback() {
         return
       }
 
+      // Recovery: encaminha para a tela dedicada preservando payload.
+      // Evita consumo duplicado do token e loops de redirecionamento.
+      if ((type === 'recovery' || flow === 'recovery') && !done) {
+        done = true
+        navigate(`/auth/reset-password${suffix}`, { replace: true })
+        return
+      }
+
       const goAfterAuth = () => {
         cleanupAuthUrl()
-        if (type === 'recovery' || flow === 'recovery') {
-          navigate('/auth/reset-password', { replace: true })
-        } else {
-          navigate('/dashboard', { replace: true })
-        }
+        navigate('/dashboard', { replace: true })
       }
 
       // 1) Tenta exchange PKCE, se houver code na URL.
@@ -83,8 +90,7 @@ export default function AuthCallback() {
         if (subscription) subscription.unsubscribe()
 
         if (event === 'PASSWORD_RECOVERY') {
-          cleanupAuthUrl()
-          navigate('/auth/reset-password', { replace: true })
+          navigate(`/auth/reset-password${suffix}`, { replace: true })
         } else {
           goAfterAuth()
         }
