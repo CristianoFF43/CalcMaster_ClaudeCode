@@ -104,7 +104,14 @@ async function checkIsAdmin(userId: string): Promise<boolean> {
 }
 
 // ── Busca plano do perfil + upgrade lazy Pro→Plus ────────────
-async function fetchPlan(userId: string): Promise<Plan> {
+interface FetchPlanResult {
+  plan: Plan
+  reliable: boolean
+}
+
+async function fetchPlan(userId: string): Promise<FetchPlanResult> {
+  const cachedPlan = getCachedPlan(userId) ?? 'started'
+
   return withTimeout(
     (async () => {
       try {
@@ -115,16 +122,25 @@ async function fetchPlan(userId: string): Promise<Plan> {
           .maybeSingle()
 
         const rawPlan = ((data as any)?.plan ?? 'started') as Plan
+        const subscriptionStatus = (data as any)?.subscription_status
+        const subscriptionPlan = (data as any)?.subscription_plan as 'monthly' | 'annual' | null
+        const expiresAt = (data as any)?.subscription_expires_at
+          ? new Date((data as any).subscription_expires_at)
+          : null
+        const now = new Date()
+        const isActiveSubscription = subscriptionStatus === 'active' && (!!expiresAt ? expiresAt > now : false)
+
+        // Se assinatura está ativa mas plan legado ainda não sincronizou, libera plano pago.
+        let resolvedPlan: Plan = rawPlan
+        if (resolvedPlan === 'started' && isActiveSubscription) {
+          resolvedPlan = subscriptionPlan === 'annual' ? 'plus' : 'pro'
+        }
 
         // Upgrade lazy Pro→Plus: ativo + 7 dias corridos + não expirado
-        if (rawPlan === 'pro' && (data as any)?.subscription_status === 'active') {
+        if (resolvedPlan === 'pro' && subscriptionStatus === 'active') {
           const startedAt = (data as any).subscription_started_at
             ? new Date((data as any).subscription_started_at)
             : null
-          const expiresAt = (data as any).subscription_expires_at
-            ? new Date((data as any).subscription_expires_at)
-            : null
-          const now = new Date()
           const sevenDaysPassed = startedAt
             ? now.getTime() - startedAt.getTime() >= 7 * 86_400_000
             : false
@@ -138,16 +154,18 @@ async function fetchPlan(userId: string): Promise<Plan> {
               .then(() => {})
               .catch(() => {})
             setCachedPlan(userId, 'plus')
-            return 'plus' as Plan
+            return { plan: 'plus' as Plan, reliable: true }
           }
         }
 
-        setCachedPlan(userId, rawPlan)
-        return rawPlan
-      } catch { return 'started' as Plan }
+        setCachedPlan(userId, resolvedPlan)
+        return { plan: resolvedPlan, reliable: true }
+      } catch {
+        return { plan: cachedPlan, reliable: false }
+      }
     })(),
     5000,
-    'started' as Plan,
+    { plan: cachedPlan, reliable: false },
   )
 }
 
@@ -159,11 +177,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
 
   const fetchProfile = useCallback(async (userId: string) => {
-    const [plan, isAdmin] = await Promise.all([
+    const [planResult, isAdmin] = await Promise.all([
       fetchPlan(userId),
       checkIsAdmin(userId),
     ])
-    return { plan, isAdmin }
+    return { plan: planResult.plan, planReliable: planResult.reliable, isAdmin }
   }, [])
 
   useEffect(() => {
@@ -212,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }))
         }
 
-        const { plan, isAdmin } = await fetchProfile(session.user.id)
+        const { plan, planReliable, isAdmin } = await fetchProfile(session.user.id)
         if (!mounted) return
 
         // isAdmin NUNCA regride de true → false dentro da mesma sessão.
@@ -221,11 +239,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState(s => ({
           user: session.user,
           session,
-          plan,
+          plan: !planReliable && plan === 'started' && s.plan !== 'started' ? s.plan : plan,
           isAdmin: s.isAdmin || isAdmin,  // true mantém true
           isLoading: false,
           isReady: true,
         }))
+
+        // Se leitura de plano não foi confiável, tenta revalidar em seguida
+        // para evitar usuário pago preso com cadeado até dar refresh manual.
+        if (!planReliable) {
+          setTimeout(async () => {
+            if (!mounted) return
+            const retry = await fetchProfile(session.user.id)
+            if (!mounted || !retry.planReliable) return
+            setState(s => ({
+              ...s,
+              plan: retry.plan,
+              isAdmin: s.isAdmin || retry.isAdmin,
+            }))
+          }, 1400)
+        }
       }
     )
 
@@ -271,9 +304,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     const userId = state.user?.id
     if (!userId) return
-    const { plan, isAdmin } = await fetchProfile(userId)
+    const { plan, planReliable, isAdmin } = await fetchProfile(userId)
     // Mesmo em refreshProfile: não regride isAdmin
-    setState(s => ({ ...s, plan, isAdmin: s.isAdmin || isAdmin }))
+    setState(s => ({
+      ...s,
+      plan: !planReliable && plan === 'started' && s.plan !== 'started' ? s.plan : plan,
+      isAdmin: s.isAdmin || isAdmin,
+    }))
   }, [state.user?.id, fetchProfile])
 
   return (
