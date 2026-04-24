@@ -15,4 +15,3 @@ export function getRequiredPlanForTechnique(technique: string): Plan {
   if (globalIdx <= 16) return 'pro'
   return 'plus'
 }
-

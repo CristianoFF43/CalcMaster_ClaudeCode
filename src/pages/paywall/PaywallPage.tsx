@@ -31,7 +31,8 @@ const PLANS = [
     cta: CHECKOUT_MONTHLY,
     ctaLabel: 'Assinar Mensal →',
     features: [
-      'Todos os módulos liberados',
+      'Acesso Pro liberado imediatamente',
+      'Plus automático após 7 dias ativo',
       'Speed Challenge ilimitado',
       'Revisão espaçada (SM-2)',
       'Acompanhamento completo de progresso',
@@ -48,7 +49,8 @@ const PLANS = [
     cta: CHECKOUT_ANNUAL,
     ctaLabel: 'Assinar Anual →',
     features: [
-      'Todos os módulos liberados',
+      'Acesso Pro liberado imediatamente',
+      'Plus automático após 7 dias ativo',
       'Speed Challenge ilimitado',
       'Revisão espaçada (SM-2)',
       'Acompanhamento completo de progresso',

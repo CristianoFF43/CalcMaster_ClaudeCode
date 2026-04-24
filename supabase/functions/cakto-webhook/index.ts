@@ -27,6 +27,60 @@ const EVENT_NAMES = {
   SUBSCRIPTION_CANCELED: 'subscription_canceled',  // Painel: "Assinatura cancelada"
 } as const
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? value as Record<string, unknown> : {}
+}
+
+function firstNonEmpty(...values: unknown[]): string {
+  for (const value of values) {
+    const text = String(value ?? '').trim()
+    if (text) return text
+  }
+  return ''
+}
+
+function getString(root: Record<string, unknown>, path: string): string {
+  let current: unknown = root
+  for (const key of path.split('.')) {
+    current = asRecord(current)[key]
+  }
+  return String(current ?? '').trim()
+}
+
+function normalizeEvent(rawEvent: string, data: Record<string, unknown>): string {
+  const rawStatus = firstNonEmpty(
+    rawEvent,
+    data.status,
+    data.payment_status,
+    data.subscription_status,
+  )
+  const normalized = rawStatus
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[\s.-]+/g, '_')
+
+  if (normalized.includes('renew')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
+  if (normalized.includes('renov')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
+  if (normalized.includes('cancel')) return EVENT_NAMES.SUBSCRIPTION_CANCELED
+  if (normalized.includes('refund')) return EVENT_NAMES.REFUND
+  if (normalized.includes('reembolso')) return EVENT_NAMES.REFUND
+  if (normalized.includes('chargeback')) return EVENT_NAMES.CHARGEBACK
+  if (normalized.includes('refus')) return EVENT_NAMES.PURCHASE_REFUSED
+  if (normalized.includes('recus')) return EVENT_NAMES.PURCHASE_REFUSED
+  if (normalized.includes('approved')) return EVENT_NAMES.PURCHASE_APPROVED
+  if (normalized.includes('aprov')) return EVENT_NAMES.PURCHASE_APPROVED
+  if (normalized.includes('paid') || normalized.includes('pago') || normalized.includes('completed')) {
+    return EVENT_NAMES.PURCHASE_APPROVED
+  }
+
+  return rawEvent
+}
+
+function isUUID(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+}
+
 // ─── Mapeamento de produtos — preparado para múltiplos produtos futuros
 // Adicionar novos produtos aqui (ex: Mulher Soberana) sem tocar na lógica principal
 const PRODUCT_CONFIGS: Record<string, { name: string }> = {
@@ -285,9 +339,10 @@ function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: numb
 }
 
 // ─── Converte plan para o legado profiles.plan ───────────────
-// Ambos os planos começam em 'pro'; Plus é desbloqueado após 7 dias de assinatura ativa
-function planToLegacy(_plan: 'monthly' | 'annual'): 'pro' {
-  return 'pro'
+// Assinaturas novas entram como Pro. Usuarios que ja viraram Plus nao devem
+// regredir para Pro em renovacoes ou eventos repetidos.
+function planToLegacy(currentPlan: unknown): 'pro' | 'plus' {
+  return currentPlan === 'plus' ? 'plus' : 'pro'
 }
 
 // ─── Handler principal ────────────────────────────────────────
@@ -314,14 +369,31 @@ Deno.serve(async (req: Request) => {
     return new Response('Unauthorized', { status: 401 })
   }
 
-  const event   = String(body.event ?? '')
-  const data    = (body.data ?? {}) as Record<string, unknown>
-  const txId    = String(data.id ?? '')
-  const customer = (data.customer ?? {}) as Record<string, unknown>
-  const offer    = (data.offer   ?? {}) as Record<string, unknown>
-  const product  = (data.product ?? {}) as Record<string, unknown>
-  const email    = String(customer.email ?? '').toLowerCase().trim()
-  const offerId  = String(offer.id ?? '')
+  const data     = asRecord(body.data ?? body)
+  const customer = asRecord(data.customer ?? body.customer ?? data.buyer ?? body.buyer)
+  const offer    = asRecord(data.offer ?? body.offer ?? data.product_offer ?? body.product_offer)
+  const product  = asRecord(data.product ?? body.product)
+  const event    = normalizeEvent(firstNonEmpty(body.event, body.event_name, body.type, data.event, data.event_name, data.type), data)
+  const txId     = firstNonEmpty(data.id, data.transaction_id, data.order_id, data.sale_id, body.id)
+  const email    = firstNonEmpty(
+    customer.email,
+    getString(data, 'customer.email'),
+    getString(data, 'buyer.email'),
+    data.customer_email,
+    data.buyer_email,
+    data.email,
+    body.customer_email,
+    body.email,
+  ).toLowerCase()
+  const offerId  = firstNonEmpty(
+    offer.id,
+    offer.offer_id,
+    data.offer_id,
+    data.plan_id,
+    data.product_id,
+    getString(data, 'offer.id'),
+    getString(data, 'product.offer_id'),
+  )
 
   // 2. Log imediato do payload bruto (antes de qualquer lógica)
   const { data: logRow, error: logError } = await supabase
@@ -389,7 +461,7 @@ Deno.serve(async (req: Request) => {
   // 6. Busca profile pelo email
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, plan, subscription_status, subscription_expires_at')
+    .select('id, plan, subscription_status, subscription_expires_at, subscription_started_at')
     .eq('email', email)
     .maybeSingle()
 
@@ -440,14 +512,25 @@ Deno.serve(async (req: Request) => {
       expiresAt = new Date(Date.now() + planInfo.days * 86400000)
     }
 
+    const keepStartedAt =
+      !!profile.subscription_started_at
+      && (
+        profile.plan === 'pro'
+        || profile.plan === 'plus'
+        || profile.subscription_status === 'active'
+      )
+    const subscriptionStartedAt = keepStartedAt
+      ? String(profile.subscription_started_at)
+      : new Date().toISOString()
+
     profileUpdate = {
       subscription_status:    'active',
       subscription_plan:      planInfo.plan,
       subscription_expires_at: expiresAt.toISOString(),
-      subscription_started_at: new Date().toISOString(),
+      subscription_started_at: subscriptionStartedAt,
       cakto_last_offer_id:    offerId,
       // Mantém plan legado em sincronia (AuthContext usa plan: 'pro'|'plus')
-      plan: planToLegacy(planInfo.plan),
+      plan: planToLegacy(profile.plan),
     }
 
     if (event === EVENT_NAMES.PURCHASE_APPROVED) {
@@ -497,8 +580,8 @@ Deno.serve(async (req: Request) => {
   const { error: auditError } = await supabase.from('audit_logs').insert({
     action:    `cakto_${event}`,
     entity:    'subscription',
-    entity_id: txId || userId,
-    meta:      { email, offer_id: offerId, product_id: product.id ?? null },
+    entity_id: isUUID(txId) ? txId : userId,
+    meta:      { email, offer_id: offerId, transaction_id: txId || null, product_id: product.id ?? null },
   })
   if (auditError) {
     console.error('Audit insert error:', auditError.message)

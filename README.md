@@ -1,6 +1,6 @@
 # CalcMaster App
 
-Aplicação web de aprendizado de cálculo mental construída com React + Vite + TypeScript, com autenticação e dados no Supabase.
+Aplicacao web de aprendizado de calculo mental construida com React + Vite + TypeScript, com autenticacao, dados e Edge Functions no Supabase.
 
 ## Stack
 
@@ -12,25 +12,28 @@ Aplicação web de aprendizado de cálculo mental construída com React + Vite +
 
 - Node.js 20+
 - npm 10+
-- Supabase CLI (somente para rodar migrations/deploy de functions)
+- Supabase CLI para migrations, seeds e deploy de Edge Functions
 
-## Setup local
+## Setup Local
 
-1. Instale dependências:
+1. Instale dependencias:
 
 ```bash
 npm install
 ```
 
-2. Configure variáveis de ambiente:
+2. Configure variaveis de ambiente:
 
 ```bash
 cp .env.example .env.local
 ```
 
 Preencha no `.env.local`:
+
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
+- `VITE_CHECKOUT_URL_MONTHLY`
+- `VITE_CHECKOUT_URL_ANNUAL`
 
 3. Rode em desenvolvimento:
 
@@ -41,50 +44,75 @@ npm run dev
 ## Scripts
 
 - `npm run dev`: servidor local Vite
-- `npm run build`: build de produção
+- `npm run build`: build de producao
 - `npm run preview`: preview local do build
 - `npm run lint`: lint do projeto
 
+## Autenticacao
+
+O cadastro inicial gratuito pode usar Magic Link e tambem e-mail/senha. O Magic Link continua sendo a entrada rapida para a fase gratuita; a senha existe para acesso individual recorrente em um app pago.
+
+## Planos e Acesso
+
+- `started`: plano gratuito, com acesso ate o modulo 5 da Fase 1.
+- `pro`: liberado imediatamente apos pagamento aprovado, mensal ou anual.
+- `plus`: liberado automaticamente apos 7 dias de assinatura ativa, preservando a janela anti-reembolso.
+
 ## Supabase
 
-### Migrations
+### Migrations e Seeds
 
 As migrations SQL ficam em `supabase/migrations`.
-
-Para aplicar:
 
 ```bash
 supabase db push
 ```
 
-### Email templates
+No reset local, os seeds configurados em `supabase/config.toml` sao:
+
+- `supabase/seed/curriculum.sql`
+- `supabase/seed/achievements.sql`
+
+### Email Templates
 
 - `supabase/email-templates/magic-link.html`
 - `supabase/email-templates/password-reset.html`
+- `supabase/email-templates/subscription-activated.html`
 
-### Edge Function de pagamento
+### Edge Function Cakto
 
-Função: `supabase/functions/webhook-payment`
+Funcao principal: `supabase/functions/cakto-webhook`
+
+URL em producao:
+
+```text
+https://ceczkiqbfclewzatqimv.supabase.co/functions/v1/cakto-webhook
+```
 
 Deploy:
 
 ```bash
-supabase functions deploy webhook-payment --no-verify-jwt
+supabase functions deploy cakto-webhook
 ```
 
 Secrets esperados no Supabase:
+
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `WEBHOOK_SECRET`
-- `RESEND_API_KEY` (envio de e-mails transacionais)
-- `RESEND_FROM_EMAIL` (ex.: `CalcMaster <noreply@seu-dominio.com>`)
-- `APP_URL` (ex.: `https://app.calcmaster.com`)
+- `CAKTO_WEBHOOK_SECRET`
+- `CAKTO_OFFER_MONTHLY_ID`
+- `CAKTO_OFFER_ANNUAL_ID`
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
+- `APP_URL`
 
-## Deploy frontend
+`supabase/functions/webhook-payment` existe apenas como compatibilidade generica para provedores antigos. Para a Cakto, configure o painel para chamar `cakto-webhook`.
 
-Configuração SPA (rewrite para `index.html`) em `vercel.json`.
+## Deploy Frontend
 
-## Segurança
+Configuracao SPA (rewrite para `index.html`) em `vercel.json`.
 
-- Não versione arquivos com chaves/tokens.
-- Não exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend.
+## Seguranca
+
+- Nao versione arquivos com chaves/tokens.
+- Nao exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend.
 - Guarde segredos apenas em Secret Managers (Supabase/Vercel).
