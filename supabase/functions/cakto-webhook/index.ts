@@ -39,6 +39,39 @@ function planLabel(plan: 'monthly' | 'annual'): string {
   return plan === 'annual' ? 'Anual' : 'Mensal'
 }
 
+function normalizeOfferId(rawOfferId: string): string {
+  const clean = String(rawOfferId ?? '').trim()
+  if (!clean) return ''
+  const noUrlTail = clean.split('?')[0].split('#')[0]
+  return noUrlTail.split('_')[0]
+}
+
+function parseOfferCandidates(value: string | undefined): string[] {
+  return String(value ?? '')
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean)
+}
+
+function offerMatches(receivedOfferId: string, configuredValue: string | undefined): boolean {
+  const received = String(receivedOfferId ?? '').trim()
+  if (!received) return false
+
+  const receivedNorm = normalizeOfferId(received)
+  const candidates = parseOfferCandidates(configuredValue)
+  if (!candidates.length) return false
+
+  return candidates.some(candidate => {
+    const candidateNorm = normalizeOfferId(candidate)
+    return (
+      candidate === received
+      || candidateNorm === receivedNorm
+      || candidate === receivedNorm
+      || candidateNorm === received
+    )
+  })
+}
+
 function formatDateBR(iso: string): string {
   const d = new Date(iso)
   const day = String(d.getDate()).padStart(2, '0')
@@ -219,8 +252,8 @@ async function sendSubscriptionActivatedEmail(params: {
 }
 // ─── Identifica plano pelo offer.id ──────────────────────────
 function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: number } | null {
-  if (offerId === Deno.env.get('CAKTO_OFFER_MONTHLY_ID')) return { plan: 'monthly', days: 30 }
-  if (offerId === Deno.env.get('CAKTO_OFFER_ANNUAL_ID'))  return { plan: 'annual',  days: 365 }
+  if (offerMatches(offerId, Deno.env.get('CAKTO_OFFER_MONTHLY_ID'))) return { plan: 'monthly', days: 30 }
+  if (offerMatches(offerId, Deno.env.get('CAKTO_OFFER_ANNUAL_ID')))  return { plan: 'annual',  days: 365 }
   return null
 }
 
