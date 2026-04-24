@@ -36,7 +36,7 @@ Edge Functions têm variáveis **próprias**, separadas das variáveis do fronte
 
 ### Via CLI (recomendado):
 ```bash
-supabase secrets set CAKTO_WEBHOOK_SECRET=c34337ce4a21548425d3a98ae1d05b2ee6220c83e61adee2c0d3e9ffea525590
+supabase secrets set CAKTO_WEBHOOK_SECRET=SEU_SECRET_WEBHOOK
 supabase secrets set CAKTO_OFFER_MONTHLY_ID=encsrnp_814929
 supabase secrets set CAKTO_OFFER_ANNUAL_ID=fpowadc
 ```
@@ -90,7 +90,7 @@ https://ceczkiqbfclewzatqimv.supabase.co/functions/v1/cakto-webhook
 
 **Chave secreta:**
 ```
-c34337ce4a21548425d3a98ae1d05b2ee6220c83e61adee2c0d3e9ffea525590
+SEU_SECRET_WEBHOOK
 ```
 
 ---
@@ -116,7 +116,7 @@ curl -X POST http://localhost:54321/functions/v1/cakto-webhook \
 
 > ⚠️ Antes de testar localmente, adicione as variáveis de ambiente no `.env.local`:
 > ```
-> CAKTO_WEBHOOK_SECRET=c34337ce4a21548425d3a98ae1d05b2ee6220c83e61adee2c0d3e9ffea525590
+> CAKTO_WEBHOOK_SECRET=SEU_SECRET_WEBHOOK
 > CAKTO_OFFER_MONTHLY_ID=encsrnp_814929
 > CAKTO_OFFER_ANNUAL_ID=fpowadc
 > ```

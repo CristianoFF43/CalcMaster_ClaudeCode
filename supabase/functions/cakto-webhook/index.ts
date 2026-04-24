@@ -39,6 +39,33 @@ function planLabel(plan: 'monthly' | 'annual'): string {
   return plan === 'annual' ? 'Anual' : 'Mensal'
 }
 
+function parseSecretCandidates(value: string | undefined): string[] {
+  return String(value ?? '')
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean)
+}
+
+function extractIncomingSecret(req: Request, body: Record<string, unknown>): string {
+  const bodySecret = String(body.secret ?? '').trim()
+  if (bodySecret) return bodySecret
+
+  const xWebhook = req.headers.get('x-webhook-secret')?.trim() ?? ''
+  if (xWebhook) return xWebhook
+
+  const auth = req.headers.get('authorization') ?? req.headers.get('Authorization') ?? ''
+  const bearer = auth.replace(/^Bearer\s+/i, '').trim()
+  return bearer
+}
+
+function isSecretValid(incomingSecret: string, configuredValue: string | undefined): boolean {
+  const received = String(incomingSecret ?? '').trim()
+  if (!received) return false
+  const allowed = parseSecretCandidates(configuredValue)
+  if (!allowed.length) return false
+  return allowed.includes(received)
+}
+
 function normalizeOfferId(rawOfferId: string): string {
   const clean = String(rawOfferId ?? '').trim()
   if (!clean) return ''
@@ -277,9 +304,12 @@ Deno.serve(async (req: Request) => {
     return new Response('Invalid JSON', { status: 400 })
   }
 
-  // 1. Validação de secret (campo no corpo JSON, padrão Cakto)
-  const secret = Deno.env.get('CAKTO_WEBHOOK_SECRET') ?? ''
-  if (!secret || body.secret !== secret) {
+  // 1. Validação de secret (aceita body.secret, X-Webhook-Secret ou Authorization: Bearer)
+  // Suporta múltiplos valores em CAKTO_WEBHOOK_SECRET separados por vírgula
+  // para facilitar rotação sem downtime.
+  const configuredSecret = Deno.env.get('CAKTO_WEBHOOK_SECRET') ?? ''
+  const incomingSecret = extractIncomingSecret(req, body)
+  if (!isSecretValid(incomingSecret, configuredSecret)) {
     console.error('Webhook: secret inválido')
     return new Response('Unauthorized', { status: 401 })
   }
