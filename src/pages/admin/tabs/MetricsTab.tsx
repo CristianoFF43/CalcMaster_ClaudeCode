@@ -4,9 +4,13 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { resolveEffectivePlan } from '@/lib/subscription-access'
 
 interface ProfileRow {
   plan: string
+  subscription_status: string | null
+  subscription_started_at: string | null
+  subscription_expires_at: string | null
   xp_total: number
   level: number
   created_at: string
@@ -43,7 +47,7 @@ export default function MetricsTab() {
     async function load() {
       setLoading(true)
       const [profilesRes, xpRes, progressRes] = await Promise.all([
-        (supabase as any).from('profiles').select('plan, xp_total, level, created_at, last_activity_date'),
+        (supabase as any).from('profiles').select('plan, subscription_status, subscription_started_at, subscription_expires_at, xp_total, level, created_at, last_activity_date'),
         (supabase as any).from('xp_transactions').select('reason, amount, created_at').order('created_at', { ascending: false }).limit(200),
         (supabase as any).from('user_progress').select('status').eq('status', 'completed'),
       ])
@@ -57,7 +61,7 @@ export default function MetricsTab() {
       const d30ago    = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
 
       const totalXp      = profiles.reduce((s, p) => s + (p.xp_total ?? 0), 0)
-      const premiumCount = profiles.filter(p => p.plan === 'pro' || p.plan === 'plus').length
+      const premiumCount = profiles.filter(p => resolveEffectivePlan(p) !== 'started').length
       const dau          = profiles.filter(p => p.last_activity_date === today).length
 
       const eligible7  = profiles.filter(p => p.created_at <= d7ago)

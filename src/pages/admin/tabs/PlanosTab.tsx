@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logAudit } from '@/lib/audit'
 import { CURRICULUM, PHASE_LABELS } from '@/constants/curriculum'
+import { resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 type PlanTier = 'started' | 'pro' | 'plus'
@@ -16,6 +17,9 @@ interface UserPlan {
   email: string
   display_name: string | null
   plan: string
+  subscription_status: string | null
+  subscription_started_at: string | null
+  subscription_expires_at: string | null
   xp_total: number
   level: number
   created_at: string
@@ -68,7 +72,7 @@ export default function PlanosTab() {
     const [profilesRes, progressRes, modsRes] = await Promise.all([
       (supabase as any)
         .from('profiles')
-        .select('id, email, display_name, plan, xp_total, level, created_at, last_activity_date')
+        .select('id, email, display_name, plan, subscription_status, subscription_started_at, subscription_expires_at, xp_total, level, created_at, last_activity_date')
         .order('created_at', { ascending: false })
         .limit(300),
       (supabase as any)
@@ -117,9 +121,9 @@ export default function PlanosTab() {
   // Stats
   const counts = {
     total:   users.length,
-    started: users.filter(u => u.plan === 'started').length,
-    pro:     users.filter(u => u.plan === 'pro').length,
-    plus:    users.filter(u => u.plan === 'plus').length,
+    started: users.filter(u => resolveEffectivePlan(u) === 'started').length,
+    pro:     users.filter(u => resolveEffectivePlan(u) === 'pro').length,
+    plus:    users.filter(u => resolveEffectivePlan(u) === 'plus').length,
   }
   const conversion = counts.total > 0
     ? Math.round(((counts.pro + counts.plus) / counts.total) * 100)
@@ -128,7 +132,7 @@ export default function PlanosTab() {
   const filtered = users.filter(u => {
     const ms = u.email?.toLowerCase().includes(search.toLowerCase()) ||
       (u.display_name ?? '').toLowerCase().includes(search.toLowerCase())
-    return ms && (planFilter === 'all' || u.plan === planFilter)
+    return ms && (planFilter === 'all' || resolveEffectivePlan(u) === planFilter)
   })
 
   return (
@@ -346,7 +350,7 @@ export default function PlanosTab() {
               Nenhum usuário encontrado.
             </div>
           ) : filtered.map((u, i) => {
-            const tier = (['started','pro','plus'].includes(u.plan) ? u.plan : 'started') as PlanTier
+            const tier = resolveEffectivePlan(u)
             const cfg  = PLAN_CFG[tier]
             return (
               <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1fr 120px 80px 60px 90px 160px', minWidth: 860, padding: '12px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>

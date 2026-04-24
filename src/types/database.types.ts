@@ -86,7 +86,7 @@ export interface Database {
           id: string
           user_id: string | null
           email: string
-          provider: 'cakto' | 'hotmart' | 'kiwify' | 'ticto' | 'stripe'
+          provider: 'cakto' | 'hotmart' | 'kiwify' | 'ticto' | 'stripe' | 'manual'
           external_order_id: string
           plan_id: string | null
           status: 'active' | 'inactive' | 'refunded' | 'chargeback' | 'expired'
@@ -98,7 +98,7 @@ export interface Database {
         Insert: {
           user_id?: string | null
           email: string
-          provider: 'cakto' | 'hotmart' | 'kiwify' | 'ticto' | 'stripe'
+          provider: 'cakto' | 'hotmart' | 'kiwify' | 'ticto' | 'stripe' | 'manual'
           external_order_id: string
           plan_id?: string | null
           status?: 'active' | 'inactive' | 'refunded' | 'chargeback' | 'expired'

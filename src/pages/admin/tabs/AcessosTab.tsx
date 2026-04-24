@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { hasPaidSubscriptionAccess, isActiveSubscription, resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 type PlanTier = 'started' | 'pro' | 'plus'
@@ -15,6 +16,11 @@ interface ProfileRow {
   email: string
   display_name: string | null
   plan: PlanTier
+  subscription_status: string | null
+  subscription_plan: string | null
+  subscription_started_at: string | null
+  subscription_expires_at: string | null
+  cakto_last_offer_id: string | null
   created_at: string
 }
 
@@ -36,6 +42,12 @@ interface AccessRow {
   email: string
   displayName: string | null
   plan: PlanTier
+  effectivePlan: PlanTier
+  subscriptionStatus: string | null
+  subscriptionPlan: string | null
+  subscriptionStartedAt: string | null
+  subscriptionExpiresAt: string | null
+  caktoLastOfferId: string | null
   since: string
   entitlement: EntitlementRow | null
 }
@@ -57,6 +69,36 @@ function fmtDate(iso: string | null) {
   return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`
 }
 
+function hasActiveEntitlement(row: AccessRow): boolean {
+  return row.entitlement?.status === 'active'
+}
+
+function hasPaidAccess(row: AccessRow): boolean {
+  return (
+    (hasActiveEntitlement(row) && row.entitlement?.provider !== 'manual')
+    || hasPaidSubscriptionAccess({
+      subscription_status: row.subscriptionStatus,
+      subscription_expires_at: row.subscriptionExpiresAt,
+    })
+  )
+}
+
+function hasManualAccess(row: AccessRow): boolean {
+  return (
+    (row.entitlement?.provider === 'manual' && row.entitlement.status === 'active')
+    || (row.plan !== 'started' && !hasPaidAccess(row))
+  )
+}
+
+function accessSource(row: AccessRow): string {
+  if (row.entitlement) return PROVIDER_LABELS[row.entitlement.provider] ?? row.entitlement.provider
+  if (isActiveSubscription({
+    subscription_status: row.subscriptionStatus,
+    subscription_expires_at: row.subscriptionExpiresAt,
+  })) return 'Cakto'
+  return row.plan !== 'started' ? 'Manual' : 'Gratuito'
+}
+
 export default function AcessosTab() {
   const isMobile = useIsMobile()
   const [rows, setRows]         = useState<AccessRow[]>([])
@@ -72,7 +114,7 @@ export default function AcessosTab() {
   async function fetchAll() {
     setLoading(true)
     const [profRes, entRes] = await Promise.all([
-      (supabase as any).from('profiles').select('id, email, display_name, plan, created_at').order('created_at', { ascending: false }).limit(300),
+      (supabase as any).from('profiles').select('id, email, display_name, plan, subscription_status, subscription_plan, subscription_started_at, subscription_expires_at, cakto_last_offer_id, created_at').order('created_at', { ascending: false }).limit(300),
       (supabase as any).from('entitlements').select('id, user_id, email, provider, plan_id, status, starts_at, ends_at, created_at').limit(500),
     ])
 
@@ -92,6 +134,12 @@ export default function AcessosTab() {
       email:       p.email,
       displayName: p.display_name,
       plan:        p.plan,
+      effectivePlan: resolveEffectivePlan(p),
+      subscriptionStatus: p.subscription_status,
+      subscriptionPlan: p.subscription_plan,
+      subscriptionStartedAt: p.subscription_started_at,
+      subscriptionExpiresAt: p.subscription_expires_at,
+      caktoLastOfferId: p.cakto_last_offer_id,
       since:       p.created_at,
       entitlement: entByUserId.get(p.id) ?? entByEmail.get(p.email.toLowerCase()) ?? null,
     }))
@@ -134,7 +182,15 @@ export default function AcessosTab() {
   // Revogar acesso (volta para started)
   async function revokeAccess(row: AccessRow) {
     setBusy(row.userId)
-    await (supabase as any).from('profiles').update({ plan: 'started' }).eq('id', row.userId)
+    const profileUpdate: Record<string, unknown> = { plan: 'started' }
+    if (hasPaidSubscriptionAccess({
+      subscription_status: row.subscriptionStatus,
+      subscription_expires_at: row.subscriptionExpiresAt,
+    })) {
+      profileUpdate.subscription_status = 'expired'
+      profileUpdate.subscription_expires_at = new Date().toISOString()
+    }
+    await (supabase as any).from('profiles').update(profileUpdate).eq('id', row.userId)
     if (row.entitlement) {
       await (supabase as any).from('entitlements').update({ status: 'inactive' }).eq('id', row.entitlement.id)
     }
@@ -147,17 +203,17 @@ export default function AcessosTab() {
       (r.displayName ?? '').toLowerCase().includes(search.toLowerCase())
     if (!ms) return false
     if (filter === 'all') return true
-    if (filter === 'paid') return !!r.entitlement && r.entitlement.status === 'active'
-    if (filter === 'manual') return r.entitlement?.provider === 'manual'
-    if (filter === 'started') return r.plan === 'started'
-    return r.plan === filter
+    if (filter === 'paid') return hasPaidAccess(r)
+    if (filter === 'manual') return hasManualAccess(r)
+    if (filter === 'started') return r.effectivePlan === 'started' && !hasActiveEntitlement(r)
+    return r.effectivePlan === filter
   })
 
   const counts = {
     all:     rows.length,
-    paid:    rows.filter(r => r.entitlement?.status === 'active' && r.entitlement.provider !== 'manual').length,
-    manual:  rows.filter(r => r.entitlement?.provider === 'manual').length,
-    started: rows.filter(r => r.plan === 'started').length,
+    paid:    rows.filter(hasPaidAccess).length,
+    manual:  rows.filter(hasManualAccess).length,
+    started: rows.filter(r => r.effectivePlan === 'started' && !hasActiveEntitlement(r)).length,
   }
 
   return (
@@ -253,10 +309,10 @@ export default function AcessosTab() {
           {filtered.length === 0 ? (
             <div style={{ padding: 40, textAlign: 'center', color: '#6B7280', fontSize: 13 }}>Nenhum resultado.</div>
           ) : filtered.map((r, i) => {
-            const pc  = PLAN_CFG[r.plan] ?? PLAN_CFG.started
+            const pc  = PLAN_CFG[r.effectivePlan] ?? PLAN_CFG.started
             const ent = r.entitlement
             const isBusy = busy === r.userId
-            const hasAccess = r.plan !== 'started'
+            const hasAccess = r.effectivePlan !== 'started' || hasActiveEntitlement(r)
 
             return (
               <div key={r.userId} style={{ display: 'grid', gridTemplateColumns: '1fr 100px 110px 110px 90px 180px', minWidth: 860, padding: '12px 16px', alignItems: 'center', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
@@ -273,15 +329,13 @@ export default function AcessosTab() {
 
                 {/* Fonte */}
                 <span style={{ fontSize: 12, color: '#D1D5DB', fontFamily: '"DM Mono", monospace' }}>
-                  {ent
-                    ? (PROVIDER_LABELS[ent.provider] ?? ent.provider)
-                    : r.plan !== 'started' ? 'Manual' : 'Gratuito'}
+                  {accessSource(r)}
                 </span>
 
                 {/* Status */}
                 {(() => {
-                  const isActive = ent ? ent.status === 'active' : r.plan !== 'started'
-                  const label    = ent ? (ent.status === 'active' ? 'Ativo' : ent.status) : r.plan !== 'started' ? 'Ativo' : 'Gratuito'
+                  const isActive = ent ? ent.status === 'active' : r.effectivePlan !== 'started'
+                  const label    = ent ? (ent.status === 'active' ? 'Ativo' : ent.status) : r.effectivePlan !== 'started' ? 'Ativo' : 'Gratuito'
                   return (
                     <span style={{
                       display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600,

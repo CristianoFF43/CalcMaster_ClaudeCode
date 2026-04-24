@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logAudit } from '@/lib/audit'
+import { resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface UserRow {
@@ -13,6 +14,9 @@ interface UserRow {
   email: string
   display_name: string | null
   plan: string
+  subscription_status: string | null
+  subscription_started_at: string | null
+  subscription_expires_at: string | null
   xp_total: number
   level: number
   streak_current: number
@@ -57,7 +61,7 @@ export default function UsersTab() {
     setLoading(true)
     const { data } = await (supabase as any)
       .from('profiles')
-      .select('id, email, display_name, plan, xp_total, level, streak_current, created_at')
+      .select('id, email, display_name, plan, subscription_status, subscription_started_at, subscription_expires_at, xp_total, level, streak_current, created_at')
       .order('created_at', { ascending: false })
       .limit(500)
     setUsers((data as UserRow[]) ?? [])
@@ -200,7 +204,8 @@ export default function UsersTab() {
             </thead>
             <tbody>
               {filtered.map((u, i) => {
-                const pc = PLAN_CFG[u.plan] ?? PLAN_CFG.started
+                const effectivePlan = resolveEffectivePlan(u)
+                const pc = PLAN_CFG[effectivePlan] ?? PLAN_CFG.started
                 const isDel = deleting === u.id
                 const isConf = confirmDel === u.id
                 return (
@@ -209,11 +214,11 @@ export default function UsersTab() {
                     <td style={{ ...td, fontSize: 13, color: '#F8F8FF' }}>{u.display_name ?? '—'}</td>
                     <td style={td}>
                       <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}` }}>
-                        {u.plan}
+                        {effectivePlan}
                       </span>
                     </td>
                     <td style={td}>
-                      {u.plan !== 'started' ? (
+                      {effectivePlan !== 'started' ? (
                         <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: 'rgba(16,185,129,0.15)', color: '#10B981', border: '1px solid rgba(16,185,129,0.35)' }}>Ativo</span>
                       ) : (
                         <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: 'rgba(107,114,128,0.12)', color: '#9CA3AF', border: '1px solid rgba(107,114,128,0.3)' }}>Gratuito</span>
@@ -225,8 +230,8 @@ export default function UsersTab() {
                     <td style={{ ...td, fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{u.created_at ? fmtDate(u.created_at) : '—'}</td>
                     <td style={{ ...td }}>
                       <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
-                        {PLAN_ORDER.filter(p => p !== u.plan).map(p => {
-                          const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(u.plan)
+                        {PLAN_ORDER.filter(p => p !== effectivePlan).map(p => {
+                          const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(effectivePlan)
                           const pc = PLAN_CFG[p]
                           const btnColor  = isDowngrade ? '#EF4444' : pc.color
                           const btnBg     = isDowngrade ? 'rgba(239,68,68,0.1)' : pc.bg
@@ -236,7 +241,7 @@ export default function UsersTab() {
                             <button key={p}
                               onClick={() => {
                                 if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${pc.label}?`)) return
-                                changePlan(u.id, u.plan, p)
+                                changePlan(u.id, effectivePlan, p)
                               }}
                               disabled={changing === u.id}
                               style={{ padding: '4px 10px', background: btnBg, border: `1px solid ${btnBorder}`, borderRadius: 7, color: btnColor, fontSize: 11, fontWeight: 600, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>

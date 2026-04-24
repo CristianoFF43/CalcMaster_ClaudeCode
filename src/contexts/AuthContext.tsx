@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
+import { hasPlusGracePeriodPassed, isActiveSubscription, resolveEffectivePlan } from '@/lib/subscription-access'
 import type { User, Session } from '@supabase/supabase-js'
 
 export type Plan = 'started' | 'pro' | 'plus'
@@ -121,41 +122,23 @@ async function fetchPlan(userId: string): Promise<FetchPlanResult> {
           .eq('id', userId)
           .maybeSingle()
 
-        const rawPlan = ((data as any)?.plan ?? 'started') as Plan
-        const subscriptionStatus = (data as any)?.subscription_status
-        const subscriptionPlan = (data as any)?.subscription_plan as 'monthly' | 'annual' | null
-        const expiresAt = (data as any)?.subscription_expires_at
-          ? new Date((data as any).subscription_expires_at)
-          : null
-        const now = new Date()
-        const isActiveSubscription = subscriptionStatus === 'active' && (!!expiresAt ? expiresAt > now : false)
-
-        // Se assinatura está ativa mas plan legado ainda não sincronizou, libera plano pago.
-        let resolvedPlan: Plan = rawPlan
-        if (resolvedPlan === 'started' && isActiveSubscription) {
-          resolvedPlan = subscriptionPlan === 'annual' ? 'plus' : 'pro'
-        }
-
-        // Upgrade lazy Pro→Plus: ativo + 7 dias corridos + não expirado
-        if (resolvedPlan === 'pro' && subscriptionStatus === 'active') {
-          const startedAt = (data as any).subscription_started_at
-            ? new Date((data as any).subscription_started_at)
-            : null
-          const sevenDaysPassed = startedAt
-            ? now.getTime() - startedAt.getTime() >= 7 * 86_400_000
-            : false
-          const notExpired = expiresAt ? expiresAt > now : false
-
-          if (sevenDaysPassed && notExpired) {
-            ;(supabase as any)
-              .from('profiles')
-              .update({ plan: 'plus' })
-              .eq('id', userId)
-              .then(() => {})
-              .catch(() => {})
-            setCachedPlan(userId, 'plus')
-            return { plan: 'plus' as Plan, reliable: true }
-          }
+        const profile = (data as any) ?? {}
+        const resolvedPlan = resolveEffectivePlan(profile) as Plan
+        // Assinatura ativa libera Pro; Plus so depois do periodo anti-reembolso.
+        if (
+          resolvedPlan === 'plus'
+          && profile.plan !== 'plus'
+          && isActiveSubscription(profile)
+          && hasPlusGracePeriodPassed(profile)
+        ) {
+          ;(supabase as any)
+            .from('profiles')
+            .update({ plan: 'plus' })
+            .eq('id', userId)
+            .then(() => {})
+            .catch(() => {})
+          setCachedPlan(userId, 'plus')
+          return { plan: 'plus' as Plan, reliable: true }
         }
 
         setCachedPlan(userId, resolvedPlan)

@@ -120,11 +120,19 @@ function isSecretValid(incomingSecret: string, configuredValue: string | undefin
   return allowed.includes(received)
 }
 
-function normalizeOfferId(rawOfferId: string): string {
+function offerIdTokens(rawOfferId: string): string[] {
   const clean = String(rawOfferId ?? '').trim()
-  if (!clean) return ''
+  if (!clean) return []
   const noUrlTail = clean.split('?')[0].split('#')[0]
-  return noUrlTail.split('_')[0]
+  const pathParts = noUrlTail.split('/').filter(Boolean)
+  const pathTail = pathParts.length > 0 ? pathParts[pathParts.length - 1] : noUrlTail
+  return Array.from(new Set([
+    clean,
+    noUrlTail,
+    pathTail,
+    ...pathTail.split('_'),
+    ...pathTail.split('-'),
+  ].map(v => v.trim().toLowerCase()).filter(Boolean)))
 }
 
 function parseOfferCandidates(value: string | undefined): string[] {
@@ -138,18 +146,13 @@ function offerMatches(receivedOfferId: string, configuredValue: string | undefin
   const received = String(receivedOfferId ?? '').trim()
   if (!received) return false
 
-  const receivedNorm = normalizeOfferId(received)
+  const receivedTokens = offerIdTokens(received)
   const candidates = parseOfferCandidates(configuredValue)
   if (!candidates.length) return false
 
   return candidates.some(candidate => {
-    const candidateNorm = normalizeOfferId(candidate)
-    return (
-      candidate === received
-      || candidateNorm === receivedNorm
-      || candidate === receivedNorm
-      || candidateNorm === received
-    )
+    const candidateTokens = offerIdTokens(candidate)
+    return candidateTokens.some(token => receivedTokens.includes(token))
   })
 }
 
@@ -339,10 +342,16 @@ function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: numb
 }
 
 // ─── Converte plan para o legado profiles.plan ───────────────
-// Assinaturas novas entram como Pro. Usuarios que ja viraram Plus nao devem
-// regredir para Pro em renovacoes ou eventos repetidos.
-function planToLegacy(currentPlan: unknown): 'pro' | 'plus' {
-  return currentPlan === 'plus' ? 'plus' : 'pro'
+// Assinaturas novas entram como Pro. Plus so e preservado depois dos 7 dias.
+function hasPlusGracePeriodPassed(subscriptionStartedAt: unknown): boolean {
+  if (!subscriptionStartedAt) return false
+  const startedAt = new Date(String(subscriptionStartedAt))
+  if (Number.isNaN(startedAt.getTime())) return false
+  return Date.now() - startedAt.getTime() >= 7 * 86400000
+}
+
+function planToLegacy(currentPlan: unknown, subscriptionStartedAt: unknown): 'pro' | 'plus' {
+  return currentPlan === 'plus' && hasPlusGracePeriodPassed(subscriptionStartedAt) ? 'plus' : 'pro'
 }
 
 // ─── Handler principal ────────────────────────────────────────
@@ -470,6 +479,10 @@ Deno.serve(async (req: Request) => {
     // O trigger trg_link_pending_webhook_events reprocessará ao cadastrar
     // Salva o plano resolvido no offer_id para o trigger usar depois
     const planInfo = identifyPlan(offerId)
+    if ((event === EVENT_NAMES.PURCHASE_APPROVED || event === EVENT_NAMES.SUBSCRIPTION_RENEWED) && !planInfo) {
+      await markProcessed(logId, `unknown_offer_id:${offerId}`)
+      return json200({ ok: true, message: 'unknown_offer_id' })
+    }
     const resolvedOfferLabel = planInfo?.plan ?? offerId
     await supabase
       .from('webhook_events')
@@ -530,7 +543,7 @@ Deno.serve(async (req: Request) => {
       subscription_started_at: subscriptionStartedAt,
       cakto_last_offer_id:    offerId,
       // Mantém plan legado em sincronia (AuthContext usa plan: 'pro'|'plus')
-      plan: planToLegacy(profile.plan),
+      plan: planToLegacy(profile.plan, subscriptionStartedAt),
     }
 
     if (event === EVENT_NAMES.PURCHASE_APPROVED) {
