@@ -116,8 +116,17 @@ export default function UsersTab() {
   async function deleteUser(userId: string) {
     setDeleting(userId)
     const targetUser = users.find(u => u.id === userId)
-    await (supabase as any).from('profiles').delete().eq('id', userId)
-    await logAudit(adminId, 'delete', 'profiles', userId, { email: targetUser?.email, plan: targetUser?.plan })
+    const { error } = await supabase.functions.invoke('admin-delete-user', {
+      body: { userId },
+    })
+
+    if (error) {
+      console.error('[admin-delete-user] failed:', error)
+      window.alert(`Nao foi possivel excluir ${targetUser?.email ?? 'o usuario'}. Tente novamente ou verifique os logs.`)
+      setDeleting(null)
+      return
+    }
+
     setDeleting(null)
     setConfirmDel(null)
     await fetchUsers()
