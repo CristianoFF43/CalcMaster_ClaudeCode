@@ -38,6 +38,8 @@ export default function AuthCallback() {
       const type = getAuthParam('type')
       const flow = getAuthParam('flow')
       const code = getAuthParam('code')
+      const accessToken = getAuthParam('access_token')
+      const refreshToken = getAuthParam('refresh_token')
       const errorDescription = getAuthParam('error_description')
       const errorCode = getAuthParam('error_code')
       const search = window.location.search ?? ''
@@ -64,8 +66,6 @@ export default function AuthCallback() {
       }
 
       // 1) Tenta exchange PKCE, se houver code na URL.
-      // Observacao: com detectSessionInUrl=true, o cliente pode ja ter consumido o code.
-      // Nao falhamos cedo; ainda checamos sessao.
       if (code) {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code)
         if (!error && data.session && !done) {
@@ -75,7 +75,20 @@ export default function AuthCallback() {
         }
       }
 
-      // 2) Fallback: sessao ja criada (hash flow ou code consumido automaticamente)
+      // 2) Hash token flow (fallback para templates/configs antigas)
+      if (accessToken && refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        })
+        if (!error && data.session && !done) {
+          done = true
+          goAfterAuth()
+          return
+        }
+      }
+
+      // 3) Fallback: sessao ja criada
       const { data: { session } } = await supabase.auth.getSession()
       if (session && !done) {
         done = true
@@ -83,7 +96,7 @@ export default function AuthCallback() {
         return
       }
 
-      // 3) Ultimo recurso: aguarda evento de auth.
+      // 4) Ultimo recurso: aguarda evento de auth.
       const authSub = supabase.auth.onAuthStateChange((event, s) => {
         if (!s || done) return
         done = true

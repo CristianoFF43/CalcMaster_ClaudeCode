@@ -57,8 +57,24 @@ export default function ResetPasswordPage() {
 
     const openForm = () => {
       if (!mounted) return
+      if (timeoutId) {
+        clearTimeout(timeoutId)
+        timeoutId = null
+      }
+      if (subscription) {
+        subscription.unsubscribe()
+        subscription = null
+      }
       cleanupAuthUrl()
       setStep('form')
+    }
+
+    const openFormFromExistingSession = async (): Promise<boolean> => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!mounted) return false
+      if (!session) return false
+      openForm()
+      return true
     }
 
     async function init() {
@@ -82,6 +98,7 @@ export default function ResetPasswordPage() {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code)
         if (!mounted) return
         if (error || !data.session) {
+          if (await openFormFromExistingSession()) return
           setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
           setStep('error')
           return
@@ -98,6 +115,7 @@ export default function ResetPasswordPage() {
         })
         if (!mounted) return
         if (error || !data.session) {
+          if (await openFormFromExistingSession()) return
           setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
           setStep('error')
           return
@@ -114,6 +132,7 @@ export default function ResetPasswordPage() {
         })
         if (!mounted) return
         if (error || !data.session) {
+          if (await openFormFromExistingSession()) return
           setLinkError('Link invalido ou expirado. Solicite um novo.')
           setStep('error')
           return
