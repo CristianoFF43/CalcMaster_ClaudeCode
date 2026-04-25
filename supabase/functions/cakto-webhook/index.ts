@@ -24,6 +24,7 @@ const EVENT_NAMES = {
   REFUND:                'refund',                 // Painel: "Reembolso"
   CHARGEBACK:            'chargeback',             // Painel: "Chargeback"
   SUBSCRIPTION_RENEWED:  'subscription_renewed',   // Painel: "Assinatura renovada"
+  SUBSCRIPTION_RENEWAL_REFUSED: 'subscription_renewal_refused', // Painel: "Renovacao de assinatura recusada"
   SUBSCRIPTION_CANCELED: 'subscription_canceled',  // Painel: "Assinatura cancelada"
 } as const
 
@@ -60,6 +61,10 @@ function normalizeEvent(rawEvent: string, data: Record<string, unknown>): string
     .replace(/\p{Diacritic}/gu, '')
     .replace(/[\s.-]+/g, '_')
 
+  if (normalized.includes('renewal_refused')) return EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED
+  if (normalized.includes('renovacao_de_assinatura_recusada')) return EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED
+  if (normalized.includes('assinatura_renovada_recusada')) return EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED
+  if (normalized.includes('recurring_payment_refused')) return EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED
   if (normalized.includes('renew')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
   if (normalized.includes('renov')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
   if (normalized.includes('subscription_created')) return EVENT_NAMES.PURCHASE_APPROVED
@@ -506,6 +511,7 @@ Deno.serve(async (req: Request) => {
   const actionableEvents = [
     EVENT_NAMES.PURCHASE_APPROVED,
     EVENT_NAMES.SUBSCRIPTION_RENEWED,
+    EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED,
     EVENT_NAMES.SUBSCRIPTION_CANCELED,
     EVENT_NAMES.REFUND,
     EVENT_NAMES.CHARGEBACK,
@@ -612,6 +618,11 @@ Deno.serve(async (req: Request) => {
         productName,
       }
     }
+
+  } else if (event === EVENT_NAMES.SUBSCRIPTION_RENEWAL_REFUSED) {
+    // Nao revoga imediatamente: a Cakto pode tentar novas cobrancas antes do cancelamento final.
+    // O cron de manutencao cobre o vencimento puro se o status continuar ativo.
+    profileUpdate = {}
 
   } else if (event === EVENT_NAMES.SUBSCRIPTION_CANCELED) {
     // Mantém acesso até expires_at — só muda o status
