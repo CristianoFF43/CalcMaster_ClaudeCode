@@ -1,52 +1,53 @@
 @import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap");
 
-/* ─── CalcMaster Design System ─── */
-/* Tailwind v4: configuração via @theme */
+/* CalcMaster Design System */
+/* Tailwind v4 configuration via @theme */
 
 @theme {
-  /* ── Cores base ── */
-  --color-bg-base:       #0A0A0F;
-  --color-bg-surface:    #12121A;
-  --color-bg-elevated:   #1A1A26;
-  --color-border:        rgba(255,255,255,0.08);
+  /* Base colors */
+  --color-bg-base: #0A0A0F;
+  --color-bg-surface: #12121A;
+  --color-bg-elevated: #1A1A26;
+  --color-border: rgba(255,255,255,0.08);
   --color-border-strong: rgba(255,255,255,0.16);
 
-  /* ── Acento principal ── */
-  --color-primary:       #7C3AED;
+  /* Primary accent */
+  --color-primary: #7C3AED;
   --color-primary-hover: #6D28D9;
-  --color-primary-glow:  rgba(124,58,237,0.3);
+  --color-primary-glow: rgba(124,58,237,0.3);
 
-  /* ── Semânticas ── */
-  --color-success:       #10B981;
-  --color-success-bg:    rgba(16,185,129,0.12);
-  --color-error:         #EF4444;
-  --color-error-bg:      rgba(239,68,68,0.12);
-  --color-streak:        #F59E0B;
-  --color-streak-bg:     rgba(245,158,11,0.12);
-  --color-gold:          #F59E0B;
+  /* Semantic colors */
+  --color-success: #10B981;
+  --color-success-bg: rgba(16,185,129,0.12);
+  --color-error: #EF4444;
+  --color-error-bg: rgba(239,68,68,0.12);
+  --color-streak: #F59E0B;
+  --color-streak-bg: rgba(245,158,11,0.12);
+  --color-gold: #F59E0B;
 
-  /* ── Texto ── */
-  --color-text-primary:   #F8F8FF;
+  /* Text */
+  --color-text-primary: #F8F8FF;
   --color-text-secondary: #9CA3AF;
-  --color-text-muted:     #6B7280;
+  --color-text-muted: #6B7280;
 
-  /* ── Tipografia ── */
+  /* Typography */
   --font-display: "Syne", system-ui, sans-serif;
-  --font-sans:    "Outfit", system-ui, sans-serif;
-  --font-mono:    "DM Mono", ui-monospace, Consolas, monospace;
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, Consolas, monospace;
 
-  /* ── Radius ── */
+  /* Radius */
   --radius-card: 16px;
-  --radius-btn:  10px;
-  --radius-sm:   8px;
+  --radius-btn: 10px;
+  --radius-sm: 8px;
 
-  /* ── Sombras ── */
+  /* Shadows */
   --shadow-glow-primary: 0 0 20px rgba(124,58,237,0.4);
   --shadow-glow-success: 0 0 16px rgba(16,185,129,0.4);
   --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
 }
 
-/* ─── Reset & Base ─── */
+/* Reset and base */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -72,12 +73,8 @@ body {
   flex-direction: column;
 }
 
-/* ─── Google Fonts ─── */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap');
+/* Custom utilities */
 
-/* ─── Utilitários customizados ─── */
-
-/* Card glassmorphism */
 .card {
   background: #12121A;
   border: 1px solid rgba(255,255,255,0.08);
@@ -91,7 +88,6 @@ body {
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
 }
 
-/* Botão primário */
 .btn-primary {
   background: linear-gradient(135deg, #7C3AED, #6D28D9);
   color: #F8F8FF;
@@ -116,43 +112,38 @@ body {
   transform: translateY(0);
 }
 
-/* Borda de acerto */
 .border-success {
   border-color: #10B981 !important;
   box-shadow: 0 0 16px rgba(16,185,129,0.3);
 }
 
-/* Borda de erro */
 .border-error {
   border-color: #EF4444 !important;
   box-shadow: 0 0 16px rgba(239,68,68,0.3);
 }
 
-/* Pulse animado — node disponível na skill tree */
 @keyframes pulse-available {
   0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.6); }
-  50%       { box-shadow: 0 0 0 8px rgba(124,58,237,0); }
+  50% { box-shadow: 0 0 0 8px rgba(124,58,237,0); }
 }
 
 .pulse-available {
   animation: pulse-available 2s ease-in-out infinite;
 }
 
-/* Brilho dourado — módulo dominado */
 @keyframes glow-gold {
   0%, 100% { box-shadow: 0 0 8px rgba(245,158,11,0.4); }
-  50%       { box-shadow: 0 0 20px rgba(245,158,11,0.8); }
+  50% { box-shadow: 0 0 20px rgba(245,158,11,0.8); }
 }
 
 .glow-gold {
   animation: glow-gold 2.5s ease-in-out infinite;
 }
 
-/* Streak fire */
 @keyframes fire-flicker {
   0%, 100% { transform: scaleY(1) rotate(-2deg); }
-  25%       { transform: scaleY(1.05) rotate(1deg); }
-  75%       { transform: scaleY(0.97) rotate(-1deg); }
+  25% { transform: scaleY(1.05) rotate(1deg); }
+  75% { transform: scaleY(0.97) rotate(-1deg); }
 }
 
 .fire-icon {
@@ -161,17 +152,16 @@ body {
   transform-origin: bottom center;
 }
 
-/* XP Bar fill */
 .xp-bar-fill {
   transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Upgrade pulse */
 @keyframes upgrade-pulse {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(124,58,237,0.38);
     transform: translateY(0) scale(1);
   }
+
   50% {
     box-shadow: 0 0 0 12px rgba(124,58,237,0);
     transform: translateY(-1px) scale(1.02);
@@ -182,13 +172,11 @@ body {
   animation: upgrade-pulse 2.2s ease-in-out infinite;
 }
 
-/* Horizontal scroll helper for dense admin tables on mobile */
 .table-scroll {
   overflow-x: auto;
   overflow-y: hidden;
 }
 
-/* Scrollbar sutil */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
