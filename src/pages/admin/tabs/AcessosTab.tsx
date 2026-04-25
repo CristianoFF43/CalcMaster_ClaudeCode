@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { adminSetUserAccess } from '@/lib/admin-access'
 import { hasPaidSubscriptionAccess, isActiveSubscription, resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
@@ -70,7 +71,9 @@ function fmtDate(iso: string | null) {
 }
 
 function hasActiveEntitlement(row: AccessRow): boolean {
-  return row.entitlement?.status === 'active'
+  if (row.entitlement?.status !== 'active') return false
+  if (!row.entitlement.ends_at) return true
+  return new Date(row.entitlement.ends_at) > new Date()
 }
 
 function hasPaidAccess(row: AccessRow): boolean {
@@ -153,49 +156,24 @@ export default function AcessosTab() {
   // Conceder acesso manualmente (cria entitlement "manual" e atualiza plano)
   async function grantAccess(row: AccessRow, plan: PlanTier) {
     setBusy(row.userId)
-
-    // Atualiza plano no perfil
-    await (supabase as any).from('profiles').update({ plan }).eq('id', row.userId)
-
-    // Cria ou atualiza entitlement manual
-    if (row.entitlement) {
-      await (supabase as any).from('entitlements')
-        .update({ status: 'active', plan_id: plan })
-        .eq('id', row.entitlement.id)
-    } else {
-      await (supabase as any).from('entitlements').insert({
-        user_id: row.userId,
-        email: row.email,
-        provider: 'manual',
-        external_order_id: `manual_${row.userId}_${Date.now()}`,
-        plan_id: plan,
-        status: 'active',
-        starts_at: new Date().toISOString(),
-      })
+    try {
+      await adminSetUserAccess(row.userId, plan)
+      await fetchAll()
+      setGrantTarget(null)
+    } finally {
+      setBusy(null)
     }
-
-    await fetchAll()
-    setBusy(null)
-    setGrantTarget(null)
   }
 
   // Revogar acesso (volta para started)
   async function revokeAccess(row: AccessRow) {
     setBusy(row.userId)
-    const profileUpdate: Record<string, unknown> = { plan: 'started' }
-    if (hasPaidSubscriptionAccess({
-      subscription_status: row.subscriptionStatus,
-      subscription_expires_at: row.subscriptionExpiresAt,
-    })) {
-      profileUpdate.subscription_status = 'expired'
-      profileUpdate.subscription_expires_at = new Date().toISOString()
+    try {
+      await adminSetUserAccess(row.userId, 'started')
+      await fetchAll()
+    } finally {
+      setBusy(null)
     }
-    await (supabase as any).from('profiles').update(profileUpdate).eq('id', row.userId)
-    if (row.entitlement) {
-      await (supabase as any).from('entitlements').update({ status: 'inactive' }).eq('id', row.entitlement.id)
-    }
-    await fetchAll()
-    setBusy(null)
   }
 
   const filtered = rows.filter(r => {

@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
-import { hasPlusGracePeriodPassed, isActiveSubscription, resolveEffectivePlan } from '@/lib/subscription-access'
+import { hasPlusGracePeriodPassed, isActiveSubscription, resolveEffectivePlan, shouldDowngradeManagedPlan } from '@/lib/subscription-access'
 import type { User, Session } from '@supabase/supabase-js'
 
 export type Plan = 'started' | 'pro' | 'plus'
@@ -139,6 +139,19 @@ async function fetchPlan(userId: string): Promise<FetchPlanResult> {
             .catch(() => {})
           setCachedPlan(userId, 'plus')
           return { plan: 'plus' as Plan, reliable: true }
+        }
+
+        if (
+          resolvedPlan === 'started'
+          && profile.plan !== 'started'
+          && shouldDowngradeManagedPlan(profile)
+        ) {
+          ;(supabase as any)
+            .from('profiles')
+            .update({ plan: 'started' })
+            .eq('id', userId)
+            .then(() => {})
+            .catch(() => {})
         }
 
         setCachedPlan(userId, resolvedPlan)

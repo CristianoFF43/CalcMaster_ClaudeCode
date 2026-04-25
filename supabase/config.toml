@@ -374,6 +374,9 @@ verify_jwt = false
 [functions.admin-delete-user]
 verify_jwt = true
 
+[functions.admin-manage-access]
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327

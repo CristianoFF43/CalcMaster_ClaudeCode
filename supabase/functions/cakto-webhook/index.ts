@@ -344,6 +344,51 @@ async function sendSubscriptionActivatedEmail(params: {
     console.error('Resend request failed:', err)
   }
 }
+
+async function expireProviderEntitlements(userId: string, email: string, nowIso: string) {
+  await supabase
+    .from('entitlements')
+    .update({
+      status: 'inactive',
+      ends_at: nowIso,
+    })
+    .eq('status', 'active')
+    .neq('provider', 'manual')
+    .eq('user_id', userId)
+
+  await supabase
+    .from('entitlements')
+    .update({
+      status: 'inactive',
+      ends_at: nowIso,
+    })
+    .eq('status', 'active')
+    .neq('provider', 'manual')
+    .is('user_id', null)
+    .eq('email', email)
+}
+
+async function scheduleProviderEntitlementEnd(userId: string, email: string, endsAtIso: string) {
+  await supabase
+    .from('entitlements')
+    .update({
+      ends_at: endsAtIso,
+    })
+    .eq('status', 'active')
+    .neq('provider', 'manual')
+    .eq('user_id', userId)
+
+  await supabase
+    .from('entitlements')
+    .update({
+      ends_at: endsAtIso,
+    })
+    .eq('status', 'active')
+    .neq('provider', 'manual')
+    .is('user_id', null)
+    .eq('email', email)
+}
+
 // ─── Identifica plano pelo offer.id ──────────────────────────
 function identifyPlan(offerId: string): { plan: 'monthly' | 'annual'; days: number } | null {
   if (offerMatches(offerId, Deno.env.get('CAKTO_OFFER_MONTHLY_ID'))) return { plan: 'monthly', days: 30 }
@@ -597,6 +642,17 @@ Deno.serve(async (req: Request) => {
 
   if (!processingError && activationEmailPayload) {
     await sendSubscriptionActivatedEmail(activationEmailPayload)
+  }
+
+  if (!processingError && event === EVENT_NAMES.SUBSCRIPTION_CANCELED) {
+    const endsAtIso = String(profile.subscription_expires_at ?? '')
+    if (endsAtIso) {
+      await scheduleProviderEntitlementEnd(userId, email, endsAtIso)
+    }
+  }
+
+  if (!processingError && (event === EVENT_NAMES.REFUND || event === EVENT_NAMES.CHARGEBACK)) {
+    await expireProviderEntitlements(userId, email, new Date().toISOString())
   }
 
   // 8. Audit log no sistema legado

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
+import { hasPaidSubscriptionAccess } from '@/lib/subscription-access'
 
 export interface SubscriptionState {
   isActive:       boolean
@@ -46,9 +47,10 @@ export function useSubscription(): SubscriptionState {
         ? new Date(data.subscription_expires_at)
         : null
 
-      const statusActive = data?.subscription_status === 'active'
-      const notExpired   = expiresAt ? expiresAt > now : false
-      const isActive     = statusActive && notExpired
+      const isActive = hasPaidSubscriptionAccess({
+        subscription_status: data?.subscription_status,
+        subscription_expires_at: data?.subscription_expires_at,
+      }, now)
 
       // Fallback: se o plan legado for pro/plus mas subscription_* ainda não foi migrado
       const isPremium = isActive || legacyPlan === 'pro' || legacyPlan === 'plus'

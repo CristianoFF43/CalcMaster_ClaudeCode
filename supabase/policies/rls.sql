@@ -49,6 +49,7 @@ CREATE POLICY "modules_select_published" ON public.modules
         SELECT 1 FROM public.entitlements e
         WHERE e.email = auth.email()
           AND e.status = 'active'
+          AND (e.ends_at IS NULL OR e.ends_at > NOW())
       )
     )
   );
@@ -86,7 +87,9 @@ CREATE POLICY "lessons_select_if_module_accessible" ON public.lessons
           m.is_free = true
           OR EXISTS (
             SELECT 1 FROM public.entitlements e
-            WHERE e.email = auth.email() AND e.status = 'active'
+            WHERE e.email = auth.email()
+              AND e.status = 'active'
+              AND (e.ends_at IS NULL OR e.ends_at > NOW())
           )
         )
     )
@@ -116,7 +119,9 @@ CREATE POLICY "exercises_select_if_lesson_accessible" ON public.exercises
           m.is_free = true
           OR EXISTS (
             SELECT 1 FROM public.entitlements e
-            WHERE e.email = auth.email() AND e.status = 'active'
+            WHERE e.email = auth.email()
+              AND e.status = 'active'
+              AND (e.ends_at IS NULL OR e.ends_at > NOW())
           )
         )
     )

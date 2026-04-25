@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { logAudit } from '@/lib/audit'
+import { adminSetUserAccess } from '@/lib/admin-access'
 import { resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
@@ -75,14 +76,15 @@ export default function UsersTab() {
 
   async function changePlan(userId: string, fromPlan: string, toPlan: string) {
     setChanging(userId)
-    const update: Record<string, unknown> = { plan: toPlan }
-    if (toPlan === 'pro') update['pro_started_at'] = new Date().toISOString()
-    await (supabase as any).from('profiles').update(update).eq('id', userId)
-    const action = PLAN_ORDER.indexOf(toPlan) > PLAN_ORDER.indexOf(fromPlan) ? 'promote' : 'update'
-    const targetUser = users.find(u => u.id === userId)
-    await logAudit(adminId, action, 'profiles', userId, { from: fromPlan, to: toPlan, email: targetUser?.email })
-    await fetchUsers()
-    setChanging(null)
+    try {
+      await adminSetUserAccess(userId, toPlan as 'started' | 'pro' | 'plus')
+      const action = PLAN_ORDER.indexOf(toPlan) > PLAN_ORDER.indexOf(fromPlan) ? 'promote' : 'update'
+      const targetUser = users.find(u => u.id === userId)
+      await logAudit(adminId, action, 'profiles', userId, { from: fromPlan, to: toPlan, email: targetUser?.email })
+      await fetchUsers()
+    } finally {
+      setChanging(null)
+    }
   }
 
   async function resendMagicLink(userId: string, email: string) {
