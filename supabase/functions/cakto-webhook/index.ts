@@ -62,6 +62,8 @@ function normalizeEvent(rawEvent: string, data: Record<string, unknown>): string
 
   if (normalized.includes('renew')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
   if (normalized.includes('renov')) return EVENT_NAMES.SUBSCRIPTION_RENEWED
+  if (normalized.includes('subscription_created')) return EVENT_NAMES.PURCHASE_APPROVED
+  if (normalized.includes('assinatura_criada')) return EVENT_NAMES.PURCHASE_APPROVED
   if (normalized.includes('cancel')) return EVENT_NAMES.SUBSCRIPTION_CANCELED
   if (normalized.includes('refund')) return EVENT_NAMES.REFUND
   if (normalized.includes('reembolso')) return EVENT_NAMES.REFUND
@@ -101,7 +103,15 @@ function parseSecretCandidates(value: string | undefined): string[] {
 }
 
 function extractIncomingSecret(req: Request, body: Record<string, unknown>): string {
-  const bodySecret = String(body.secret ?? '').trim()
+  const urlSecret = new URL(req.url).searchParams.get('secret')?.trim() ?? ''
+  if (urlSecret) return urlSecret
+
+  const bodySecret = firstNonEmpty(
+    body.secret,
+    getString(body, 'fields.secret'),
+    getString(body, 'data.fields.secret'),
+    getString(body, 'webhook.secret'),
+  )
   if (bodySecret) return bodySecret
 
   const xWebhook = req.headers.get('x-webhook-secret')?.trim() ?? ''
