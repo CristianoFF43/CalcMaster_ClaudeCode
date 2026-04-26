@@ -139,6 +139,7 @@ Deno.serve(async (req: Request) => {
         subscription_plan: null,
         subscription_started_at: null,
         subscription_expires_at: nextSubscriptionStatus === 'expired' ? nowIso : null,
+        cakto_last_offer_id: null,
       })
       .eq('id', userId)
 
@@ -164,6 +165,7 @@ Deno.serve(async (req: Request) => {
         subscription_plan: null,
         subscription_started_at: null,
         subscription_expires_at: null,
+        cakto_last_offer_id: null,
       })
       .eq('id', userId)
 

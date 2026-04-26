@@ -132,6 +132,10 @@ export default function UsersTab() {
       const targetUser = users.find(user => user.id === userId)
       await logAudit(adminId, action, 'profiles', userId, { from: fromPlan, to: toPlan, email: targetUser?.email })
       await fetchUsers()
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error ?? 'erro desconhecido')
+      console.error('[admin-manage-access] failed:', error)
+      window.alert(`Falha ao alterar plano: ${msg}`)
     } finally {
       setChanging(null)
     }
