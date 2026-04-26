@@ -38,7 +38,7 @@ function fmtDate(iso: string) {
 }
 
 export default function UsersTab() {
-  const isMobile = useIsMobile()
+  const isCompact = useIsMobile(1024)
   const [users, setUsers]         = useState<UserRow[]>([])
   const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
@@ -158,7 +158,7 @@ export default function UsersTab() {
           <input
             type="text" placeholder="Buscar por email ou nome..."
             value={search} onChange={e => setSearch(e.target.value)}
-            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 220, outline: 'none' }}
+            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isCompact ? '100%' : 220, outline: 'none' }}
           />
           <button
             onClick={() => { setShowInvite(v => !v); setInviteMsg(null) }}
@@ -176,7 +176,7 @@ export default function UsersTab() {
           <p style={{ fontSize: 12, color: '#9CA3AF', margin: '0 0 14px' }}>
             Envia um link de acesso para o e-mail informado. O usuário aparecerá na lista após o primeiro login.
           </p>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: isCompact ? 'stretch' : 'center', flexDirection: isCompact ? 'column' : 'row', width: '100%' }}>
             <input
               type="email" placeholder="email@exemplo.com"
               value={inviteEmail} onChange={e => setInviteEmail(e.target.value)}
@@ -202,6 +202,90 @@ export default function UsersTab() {
         <div style={{ display: 'flex', justifyContent: 'center', padding: 64 }}>
           <div style={{ width: 36, height: 36, border: '3px solid rgba(124,58,237,0.3)', borderTopColor: '#7C3AED', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+        </div>
+      ) : isCompact ? (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {filtered.map(u => {
+            const effectivePlan = resolveEffectivePlan(u)
+            const pc = PLAN_CFG[effectivePlan] ?? PLAN_CFG.started
+            const isDel = deleting === u.id
+            const isConf = confirmDel === u.id
+            return (
+              <div key={u.id} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF', wordBreak: 'break-word' }}>{u.email}</div>
+                    <div style={{ fontSize: 14, color: '#F8F8FF', fontWeight: 600, marginTop: 4 }}>{u.display_name ?? 'Sem nome'}</div>
+                  </div>
+                  <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, whiteSpace: 'nowrap' }}>
+                    {effectivePlan}
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 12 }}>
+                  {[
+                    { label: 'Status', value: effectivePlan !== 'started' ? 'Ativo' : 'Gratuito' },
+                    { label: 'Desde', value: u.created_at ? fmtDate(u.created_at) : '—' },
+                    { label: 'XP', value: (u.xp_total ?? 0).toLocaleString('pt-BR') },
+                    { label: 'Nível', value: String(u.level ?? 1) },
+                    { label: 'Streak', value: String(u.streak_current ?? 0) },
+                  ].map(item => (
+                    <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '9px 10px' }}>
+                      <div style={{ fontSize: 11, color: '#6B7280', marginBottom: 4 }}>{item.label}</div>
+                      <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF', wordBreak: 'break-word' }}>{item.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {PLAN_ORDER.filter(p => p !== effectivePlan).map(p => {
+                    const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(effectivePlan)
+                    const planMeta = PLAN_CFG[p]
+                    const btnColor  = isDowngrade ? '#EF4444' : planMeta.color
+                    const btnBg     = isDowngrade ? 'rgba(239,68,68,0.1)' : planMeta.bg
+                    const btnBorder = isDowngrade ? 'rgba(239,68,68,0.35)' : planMeta.border
+                    const arrow     = isDowngrade ? '↓' : '↑'
+                    return (
+                      <button key={p}
+                        onClick={() => {
+                          if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${planMeta.label}?`)) return
+                          changePlan(u.id, effectivePlan, p)
+                        }}
+                        disabled={changing === u.id}
+                        style={{ padding: '7px 10px', background: btnBg, border: `1px solid ${btnBorder}`, borderRadius: 9, color: btnColor, fontSize: 12, fontWeight: 600, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.6 : 1 }}>
+                        {changing === u.id ? '...' : `${arrow} ${planMeta.label}`}
+                      </button>
+                    )
+                  })}
+                  <button onClick={() => resendMagicLink(u.id, u.email)} disabled={resending === u.id}
+                    style={{ padding: '7px 10px', background: resendOk === u.id ? 'rgba(16,185,129,0.12)' : 'rgba(124,58,237,0.12)', border: `1px solid ${resendOk === u.id ? 'rgba(16,185,129,0.35)' : 'rgba(124,58,237,0.35)'}`, borderRadius: 9, color: resendOk === u.id ? '#10B981' : '#A78BFA', fontSize: 12, fontWeight: 600, cursor: resending === u.id ? 'not-allowed' : 'pointer', opacity: resending === u.id ? 0.6 : 1 }}>
+                    {resending === u.id ? '...' : resendOk === u.id ? '✓ Enviado' : 'Magic Link'}
+                  </button>
+
+                  {isConf ? (
+                    <>
+                      <button onClick={() => deleteUser(u.id)} disabled={isDel}
+                        style={{ padding: '7px 10px', background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.5)', borderRadius: 9, color: '#EF4444', fontSize: 12, fontWeight: 700, cursor: isDel ? 'not-allowed' : 'pointer' }}>
+                        {isDel ? '...' : 'Confirmar exclusão'}
+                      </button>
+                      <button onClick={() => setConfirmDel(null)}
+                        style={{ padding: '7px 10px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 9, color: '#6B7280', fontSize: 12, cursor: 'pointer' }}>
+                        Cancelar
+                      </button>
+                    </>
+                  ) : (
+                    <button onClick={() => setConfirmDel(u.id)}
+                      style={{ padding: '7px 10px', background: 'transparent', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 9, color: '#EF4444', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                      Excluir
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+          {filtered.length === 0 && (
+            <div style={{ padding: 40, textAlign: 'center', color: '#6B7280', fontSize: 14 }}>Nenhum usuário encontrado.</div>
+          )}
         </div>
       ) : (
         <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>

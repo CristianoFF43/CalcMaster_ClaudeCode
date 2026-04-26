@@ -103,7 +103,7 @@ function accessSource(row: AccessRow): string {
 }
 
 export default function AcessosTab() {
-  const isMobile = useIsMobile()
+  const isCompact = useIsMobile(1024)
   const [rows, setRows]         = useState<AccessRow[]>([])
   const [loading, setLoading]   = useState(true)
   const [search, setSearch]     = useState('')
@@ -206,7 +206,7 @@ export default function AcessosTab() {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isCompact ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
         {[
           { label: 'Total', value: counts.all, color: '#F8F8FF' },
           { label: 'Pagantes', value: counts.paid, color: '#10B981' },
@@ -236,7 +236,7 @@ export default function AcessosTab() {
           ))}
         </div>
         <input type="text" placeholder="Buscar por e-mail ou nome..." value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 240, outline: 'none' }} />
+          style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isCompact ? '100%' : 240, outline: 'none' }} />
       </div>
 
       {/* Modal de concessão */}
@@ -274,6 +274,64 @@ export default function AcessosTab() {
         <div style={{ display: 'flex', justifyContent: 'center', padding: 64 }}>
           <div style={{ width: 36, height: 36, border: '3px solid rgba(124,58,237,0.3)', borderTopColor: '#7C3AED', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+        </div>
+      ) : isCompact ? (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {filtered.length === 0 ? (
+            <div style={{ padding: 40, textAlign: 'center', color: '#6B7280', fontSize: 13 }}>Nenhum resultado.</div>
+          ) : filtered.map(r => {
+            const pc  = PLAN_CFG[r.effectivePlan] ?? PLAN_CFG.started
+            const ent = r.entitlement
+            const isBusy = busy === r.userId
+            const hasAccess = r.effectivePlan !== 'started' || hasActiveEntitlement(r)
+            const isActive = ent ? ent.status === 'active' : r.effectivePlan !== 'started'
+            const statusLabel = ent ? (ent.status === 'active' ? 'Ativo' : ent.status) : r.effectivePlan !== 'started' ? 'Ativo' : 'Gratuito'
+
+            return (
+              <div key={r.userId} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF', wordBreak: 'break-word' }}>{r.email}</div>
+                    {r.displayName && <div style={{ fontSize: 14, color: '#F8F8FF', fontWeight: 600, marginTop: 4 }}>{r.displayName}</div>}
+                  </div>
+                  <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: pc.bg, color: pc.color, border: `1px solid ${pc.border}`, whiteSpace: 'nowrap' }}>
+                    {pc.label}
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 12 }}>
+                  {[
+                    { label: 'Fonte', value: accessSource(r) },
+                    { label: 'Status', value: statusLabel, color: isActive ? '#10B981' : '#9CA3AF' },
+                    { label: 'Cadastro', value: fmtDate(r.since) },
+                    { label: 'Expira', value: fmtDate(r.subscriptionExpiresAt ?? ent?.ends_at ?? null) },
+                  ].map(item => (
+                    <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '9px 10px' }}>
+                      <div style={{ fontSize: 11, color: '#6B7280', marginBottom: 4 }}>{item.label}</div>
+                      <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: item.color ?? '#F8F8FF', wordBreak: 'break-word' }}>{item.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => setGrantTarget(r)}
+                    disabled={isBusy}
+                    style={{ padding: '7px 10px', background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 9, color: '#A78BFA', fontSize: 12, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer' }}>
+                    Conceder acesso
+                  </button>
+                  {hasAccess && (
+                    <button
+                      onClick={() => revokeAccess(r)}
+                      disabled={isBusy}
+                      style={{ padding: '7px 10px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 9, color: '#EF4444', fontSize: 12, fontWeight: 600, cursor: isBusy ? 'not-allowed' : 'pointer', opacity: isBusy ? 0.5 : 1 }}>
+                      {isBusy ? '...' : 'Revogar'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>

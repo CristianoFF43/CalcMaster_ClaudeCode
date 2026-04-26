@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { XP_RULES, getStreakMultiplier, getLevelFromXP } from '@/constants/xp-rules'
 import { checkAchievementUnlock } from '@/constants/achievements'
 import { initSpacedRepetition } from '@/lib/spaced-rep'
+import { parseLessonOrder } from '@/lib/lesson-progress'
 import type { XPGainEvent } from '@/types/gamification.types'
 
 interface AchievementRow {
@@ -339,10 +340,11 @@ function isUUID(str: string): boolean {
 
 export async function completeLessonProgress(
   userId: string,
-  _lessonId: string,
+  lessonId: string,
   moduleId: string,
   accuracy: number,
-  timeSeconds?: number
+  timeSeconds?: number,
+  totalLessons = 1
 ): Promise<{ xpGained: number; newAchievements: string[]; error?: string }> {
 
   // Rejeita moduleId inválido (string de técnica em vez de UUID)
@@ -374,15 +376,20 @@ export async function completeLessonProgress(
     status: string | null
   }>
   const existing = rows[0] ?? null
+  const maxSessions = rows.reduce((acc, r) => Math.max(acc, r.sessions_count ?? 0), 0)
+  const lessonOrder = parseLessonOrder(lessonId)
+  const stageCount = Math.max(totalLessons, 1)
+  const nextSessionsFromLesson = lessonOrder == null ? 1 : lessonOrder + 1
+  const sessions = Math.max(maxSessions, nextSessionsFromLesson)
 
-  // Nunca regredir: se já estava completed/mastered, mantém; qualquer conclusão chega a 'completed'
   const existingStatus = existing?.status ?? null
-  const newStatus = (existingStatus === 'mastered' || existingStatus === 'completed')
-    ? existingStatus
-    : 'completed'
+  const newStatus = existingStatus === 'mastered'
+    ? 'mastered'
+    : sessions >= stageCount
+      ? 'completed'
+      : 'in_progress'
 
   const maxAccuracy = rows.reduce((acc, r) => Math.max(acc, r.accuracy ?? 0), 0)
-  const maxSessions = rows.reduce((acc, r) => Math.max(acc, r.sessions_count ?? 0), 0)
   const currentBestTime = rows.reduce<number | null>((acc, r) => {
     if (r.best_time == null) return acc
     if (acc == null) return r.best_time
@@ -390,7 +397,6 @@ export async function completeLessonProgress(
   }, null)
 
   const bestAccuracy = Math.max(maxAccuracy, accuracy)
-  const sessions     = maxSessions + 1
   const bestTime = timeSeconds == null
     ? currentBestTime
     : (currentBestTime == null ? timeSeconds : Math.min(currentBestTime, timeSeconds))
@@ -398,11 +404,12 @@ export async function completeLessonProgress(
   if (existing) {
     const { error: updErr } = await (supabase as any).from('user_progress').update({
       status:          newStatus,
+      lesson_id:       lessonId,
       accuracy:        bestAccuracy,
       sessions_count:  sessions,
       best_time:       bestTime,
       last_session_at: now,
-      ...(newStatus === 'completed' ? { completed_at: now } : {}),
+      completed_at:    newStatus === 'completed' || newStatus === 'mastered' ? now : null,
     })
       .eq('user_id', userId)
       .eq('module_id', moduleId)
@@ -415,12 +422,13 @@ export async function completeLessonProgress(
     const { error: insErr } = await (supabase as any).from('user_progress').insert({
       user_id:         userId,
       module_id:       moduleId,
+      lesson_id:       lessonId,
       status:          newStatus,
       accuracy,
-      sessions_count:  1,
+      sessions_count:  sessions,
       best_time:       bestTime,
       last_session_at: now,
-      ...(newStatus === 'completed' ? { completed_at: now } : {}),
+      completed_at:    newStatus === 'completed' || newStatus === 'mastered' ? now : null,
     })
     if (insErr) {
       console.error('[completeLessonProgress] insert error:', insErr)
@@ -430,7 +438,7 @@ export async function completeLessonProgress(
 
   // Ao concluir um módulo, garante inicialização da revisão espaçada.
   // Usa upsert internamente, então é seguro chamar em repetições.
-  if (newStatus === 'completed') {
+  if (newStatus === 'completed' || newStatus === 'mastered') {
     try {
       await initSpacedRepetition(userId, moduleId)
     } catch (srErr) {

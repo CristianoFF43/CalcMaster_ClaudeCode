@@ -15,6 +15,7 @@ import { useCurrentModule } from '@/hooks/useCurrentModule'
 import CreatePasswordBanner from '@/components/dashboard/CreatePasswordBanner'
 import MethodsIntroCard from '@/components/dashboard/MethodsIntroCard'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { getNextLessonIndex } from '@/lib/lesson-progress'
 
 const SYSTEM_LABELS: Record<string, string> = {
   trachtenberg: 'Trachtenberg',
@@ -222,7 +223,7 @@ export default function Dashboard() {
             style={styles.continueCard}
             onClick={() => navigate(
               currentModule.module
-                ? `/lesson/${currentModule.module.technique}/0`
+                ? `/lesson/${currentModule.module.technique}/${getNextLessonIndex(currentModule.sessionsCount, currentModule.module.stageCount)}`
                 : '/skill-tree'
             )}
           >

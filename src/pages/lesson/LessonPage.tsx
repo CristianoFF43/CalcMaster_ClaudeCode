@@ -94,7 +94,7 @@ export default function LessonPage() {
     }
 
     const lessonIdStr = `${module.technique}_lesson_${lessonIndex}`
-    const result = await completeLessonProgress(user.id, lessonIdStr, dbModule.id, accuracy)
+    const result = await completeLessonProgress(user.id, lessonIdStr, dbModule.id, accuracy, undefined, module.stageCount)
     if (result.error) {
       console.error('[LessonPage] Falha ao salvar progresso:', result.error)
       alert('Seu progresso não foi salvo desta vez. Tente novamente.')

@@ -55,7 +55,7 @@ function planIncludes(modulePlan: PlanTier, userPlan: PlanTier): boolean {
 }
 
 export default function PlanosTab() {
-  const isMobile = useIsMobile()
+  const isCompact = useIsMobile(1024)
   const [users, setUsers]           = useState<UserPlan[]>([])
   const [dbMods, setDbMods]         = useState<DbModuleSlim[]>([])
   const [loading, setLoading]       = useState(true)
@@ -151,7 +151,7 @@ export default function PlanosTab() {
       </div>
 
       {/* ── Cards de plano expandíveis ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 14, marginBottom: 32 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isCompact ? '1fr' : 'repeat(3, 1fr)', gap: 14, marginBottom: 32 }}>
         {(['started', 'pro', 'plus'] as PlanTier[]).map(tier => {
           const cfg     = PLAN_CFG[tier]
           const isOpen  = openPlan === tier
@@ -268,7 +268,7 @@ export default function PlanosTab() {
       </div>
 
       {/* ── Métricas ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 10, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isCompact ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 10, marginBottom: 24 }}>
         {[
           { label: 'Total usuários', value: counts.total, color: '#F8F8FF' },
           { label: 'Conversão paga', value: `${conversion}%`, color: '#10B981' },
@@ -329,7 +329,7 @@ export default function PlanosTab() {
           <input
             type="text" placeholder="Buscar por e-mail ou nome..."
             value={search} onChange={e => setSearch(e.target.value)}
-            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isMobile ? '100%' : 240, outline: 'none' }}
+            style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 14, padding: '8px 13px', width: isCompact ? '100%' : 240, outline: 'none' }}
           />
         </div>
       </div>
@@ -338,6 +338,68 @@ export default function PlanosTab() {
         <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
           <div style={{ width: 36, height: 36, border: '3px solid rgba(124,58,237,0.3)', borderTopColor: '#7C3AED', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+        </div>
+      ) : isCompact ? (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {filtered.length === 0 ? (
+            <div style={{ padding: '32px 16px', textAlign: 'center', color: '#6B7280', fontSize: 13 }}>
+              Nenhum usuário encontrado.
+            </div>
+          ) : filtered.map(u => {
+            const tier = resolveEffectivePlan(u)
+            const cfg  = PLAN_CFG[tier]
+            return (
+              <div key={u.id} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF', wordBreak: 'break-word' }}>{u.email}</div>
+                    {u.display_name && <div style={{ fontSize: 14, color: '#F8F8FF', fontWeight: 600, marginTop: 4 }}>{u.display_name}</div>}
+                  </div>
+                  <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
+                    {cfg.label}
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 12 }}>
+                  {[
+                    { label: 'XP', value: (u.xp_total ?? 0).toLocaleString('pt-BR') },
+                    { label: 'Nível', value: String(u.level ?? 1) },
+                    { label: 'Cadastro', value: fmtDate(u.created_at) },
+                    { label: 'Última atividade', value: fmtDate(u.last_activity_date) },
+                  ].map(item => (
+                    <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '9px 10px' }}>
+                      <div style={{ fontSize: 11, color: '#6B7280', marginBottom: 4 }}>{item.label}</div>
+                      <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#F8F8FF', wordBreak: 'break-word' }}>{item.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {(['started', 'pro', 'plus'] as PlanTier[]).filter(p => p !== tier).map(p => {
+                    const isDowngrade = PLAN_ORDER.indexOf(p) < PLAN_ORDER.indexOf(tier)
+                    const planMeta = PLAN_CFG[p]
+                    const btnColor  = isDowngrade ? '#EF4444' : planMeta.color
+                    const btnBg     = isDowngrade ? 'rgba(239,68,68,0.1)' : planMeta.bg
+                    const btnBorder = isDowngrade ? 'rgba(239,68,68,0.35)' : planMeta.border
+                    const arrow     = isDowngrade ? '↓' : '↑'
+                    return (
+                      <button
+                        key={p}
+                        onClick={() => {
+                          if (isDowngrade && !window.confirm(`Rebaixar ${u.email} para ${planMeta.label}?`)) return
+                          changePlan(u.id, p)
+                        }}
+                        disabled={changing === u.id}
+                        style={{ padding: '7px 10px', borderRadius: 9, cursor: changing === u.id ? 'not-allowed' : 'pointer', opacity: changing === u.id ? 0.5 : 1, fontFamily: '"Outfit", system-ui, sans-serif', fontSize: 12, fontWeight: 600, background: btnBg, color: btnColor, border: `1px solid ${btnBorder}` }}
+                      >
+                        {changing === u.id ? '...' : `${arrow} ${planMeta.label}`}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <div className="table-scroll" style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden' }}>

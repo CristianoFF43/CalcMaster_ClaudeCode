@@ -35,7 +35,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function AuditTab() {
-  const isMobile = useIsMobile()
+  const isCompact = useIsMobile(1024)
   const [logs, setLogs]       = useState<AuditRow[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [offset, setOffset]   = useState<number>(0)
@@ -101,6 +101,96 @@ export default function AuditTab() {
             Nenhum registro de auditoria ainda.
           </p>
         </div>
+      ) : isCompact ? (
+        <>
+          <div style={{ display: 'grid', gap: 12, marginBottom: 20 }}>
+            {logs.map(log => {
+              const actionColor = ACTION_COLORS[log.action?.toLowerCase()] ?? ACTION_COLORS.update
+              return (
+                <div key={log.id} style={{ background: '#12121A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
+                    <div>
+                      <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#6B7280' }}>{formatDateTime(log.created_at)}</div>
+                      <div style={{ fontSize: 14, color: '#F8F8FF', fontWeight: 600, marginTop: 4 }}>{log.entity}</div>
+                      {log.entity_id && <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 11, color: '#6B7280', marginTop: 2 }}>{shortUUID(log.entity_id)}</div>}
+                    </div>
+                    <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 11, fontFamily: '"DM Mono", monospace', fontWeight: 600, background: actionColor.bg, color: actionColor.color, border: `1px solid ${actionColor.border}`, textTransform: 'uppercase' }}>
+                      {log.action}
+                    </span>
+                  </div>
+
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10, padding: '9px 10px', marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, color: '#6B7280', marginBottom: 4 }}>Actor ID</div>
+                    <div style={{ fontFamily: '"DM Mono", monospace', fontSize: 12, color: '#9CA3AF' }}>{shortUUID(log.actor_id)}</div>
+                  </div>
+
+                  {log.meta ? (
+                    <div>
+                      <button
+                        onClick={() => toggleMeta(log.id)}
+                        style={{
+                          background: 'rgba(255,255,255,0.05)',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          borderRadius: 8,
+                          color: '#9CA3AF',
+                          fontFamily: '"DM Mono", monospace',
+                          fontSize: 11,
+                          padding: '6px 10px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {expanded[log.id] ? 'fechar JSON' : 'ver JSON'}
+                      </button>
+                      {expanded[log.id] && (
+                        <pre style={{
+                          marginTop: 8,
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid rgba(255,255,255,0.06)',
+                          borderRadius: 8,
+                          padding: '10px 12px',
+                          fontFamily: '"DM Mono", monospace',
+                          fontSize: 11,
+                          color: '#9CA3AF',
+                          overflow: 'auto',
+                          maxHeight: 200,
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-all',
+                        }}>
+                          {JSON.stringify(log.meta, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  ) : (
+                    <span style={{ color: '#6B7280', fontFamily: '"DM Mono", monospace', fontSize: 12 }}>—</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {hasMore && (
+            <div style={{ textAlign: 'center' }}>
+              <button
+                onClick={loadMore}
+                disabled={loading}
+                style={{
+                  padding: '10px 28px',
+                  background: 'rgba(124,58,237,0.15)',
+                  border: '1px solid rgba(124,58,237,0.4)',
+                  borderRadius: 10,
+                  color: '#7C3AED',
+                  fontFamily: '"Outfit", system-ui, sans-serif',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.5 : 1,
+                }}
+              >
+                {loading ? 'Carregando...' : 'Carregar mais'}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <>
           <div className="table-scroll" style={{
@@ -110,7 +200,7 @@ export default function AuditTab() {
             overflow: 'hidden',
             marginBottom: 20,
           }}>
-            <table style={{ width: '100%', minWidth: isMobile ? 860 : '100%', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', minWidth: isCompact ? 860 : '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                   {['Data/Hora', 'Ação', 'Entidade', 'Actor ID', 'Meta'].map(h => (

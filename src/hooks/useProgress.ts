@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Plan } from '@/contexts/AuthContext'
 import { getRequiredPlanForTechnique, hasPlanAccess } from '@/lib/plan-access'
+import { getStageCountForTechnique, resolveLessonProgressStatus } from '@/lib/lesson-progress'
 
 export interface ModuleProgress {
   moduleId: string   // technique string (ex: 'x11'), não UUID
@@ -37,17 +38,27 @@ export function useProgress(userId: string | undefined, userPlan: Plan = 'starte
         .eq('user_id', uid)
         .not('module_id', 'is', null)
 
-      setProgress(
-        (data ?? []).map(r => {
+      const normalized = new Map<string, ModuleProgress>()
+      for (const r of (data ?? [])) {
           const mid = (r.module_id as string | null) ?? ''
-          return {
-            moduleId:      uuidToTechnique[mid] ?? mid,
-            status:        r.status as ModuleProgress['status'],
+          const technique = uuidToTechnique[mid] ?? mid
+          const candidate: ModuleProgress = {
+            moduleId:      technique,
+            status:        resolveLessonProgressStatus({
+              rawStatus: r.status,
+              sessionsCount: r.sessions_count,
+              stageCount: getStageCountForTechnique(technique),
+            }),
             accuracy:      r.accuracy ?? 0,
             sessionsCount: r.sessions_count ?? 0,
           }
-        })
-      )
+          const existing = normalized.get(technique)
+          if (!existing || candidate.sessionsCount >= existing.sessionsCount) {
+            normalized.set(technique, candidate)
+          }
+      }
+
+      setProgress(Array.from(normalized.values()))
       setIsLoading(false)
     }
 

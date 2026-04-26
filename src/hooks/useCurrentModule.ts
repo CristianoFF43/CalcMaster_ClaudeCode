@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { CURRICULUM, type ModuleDefinition } from '@/constants/curriculum'
+import { clampLessonCount, resolveLessonProgressStatus } from '@/lib/lesson-progress'
 
 export interface CurrentModuleState {
   module:          ModuleDefinition | null
@@ -52,7 +53,7 @@ export function useCurrentModule(userId: string | undefined): CurrentModuleState
         return
       }
 
-      const sessions = (progressData.sessions_count as number) ?? 0
+      const sessions = clampLessonCount((progressData.sessions_count as number) ?? 0, currModule.stageCount)
       const percent  = Math.min(100, currModule.stageCount > 0
         ? Math.round((sessions / currModule.stageCount) * 100)
         : 0
@@ -62,7 +63,11 @@ export function useCurrentModule(userId: string | undefined): CurrentModuleState
         module:          currModule,
         progressPercent: percent,
         sessionsCount:   sessions,
-        status:          progressData.status as string,
+        status:          resolveLessonProgressStatus({
+          rawStatus: progressData.status as string,
+          sessionsCount: sessions,
+          stageCount: currModule.stageCount,
+        }),
         isLoading:       false,
       })
     }
