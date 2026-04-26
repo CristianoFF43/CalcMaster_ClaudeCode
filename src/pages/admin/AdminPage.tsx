@@ -67,7 +67,7 @@ export default function AdminPage() {
       >
         <aside
           style={{
-            position: isTablet ? 'sticky' : 'sticky',
+            position: 'sticky',
             top: 0,
             alignSelf: 'start',
             zIndex: 20,
@@ -75,6 +75,11 @@ export default function AdminPage() {
             backdropFilter: 'blur(16px)',
             borderRight: isTablet ? 'none' : '1px solid rgba(255,255,255,0.08)',
             borderBottom: isTablet ? '1px solid rgba(255,255,255,0.08)' : 'none',
+            height: isTablet ? 'auto' : '100vh',
+            maxHeight: '100vh',
+            overflowY: isTablet ? 'visible' : 'auto',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
           <div
@@ -315,7 +320,7 @@ export default function AdminPage() {
           </nav>
 
           {!isTablet && (
-            <div style={{ padding: '0 14px 18px' }}>
+            <div style={{ padding: '12px 14px 18px', marginTop: 'auto' }}>
               <button
                 onClick={handleSignOut}
                 style={{
