@@ -1,185 +1,293 @@
 # Last Session
 
-Data: 2026-04-24
+Data: 2026-04-26
 
 ## Contexto principal
 
-Sessao focada em estabilizar o fluxo pago Cakto/Supabase/Admin depois de falhas de webhook. O app possui regra de negocio importante:
+Sessao focada em tres frentes criticas do CalcMaster:
 
-- Cadastro gratuito via Magic Link/senha cria usuario `started`.
-- Compra de assinatura mensal ou anual libera `pro` imediatamente.
-- `plus` so deve ser liberado automaticamente depois de 7 dias da data do pagamento, para reduzir reembolsos.
-- Essa regra nao deve ser alterada para liberar todos os modulos no momento da compra.
+- restaurar a governanca de administradores no app;
+- corrigir regressao visual e responsiva do painel Admin, com enfase em mobile/tablet;
+- consolidar os ajustes recentes de webhook, assinaturas, downgrade, progresso e recuperacao de senha.
+
+O projeto continua com estas regras de negocio ativas e preservadas:
+
+- cadastro gratuito cria usuario `started`;
+- compra aprovada da assinatura libera `pro` imediatamente;
+- `plus` so entra automaticamente depois de 7 dias da data do pagamento;
+- cancelamento/reembolso/expiracao devem eventualmente rebaixar para `started`.
 
 ## Feito nesta sessao
 
-### 1. Webhook Cakto corrigido e redeployado
+### 1. Gestao de administradores restaurada
 
-Arquivo principal: `supabase/functions/cakto-webhook/index.ts`
+Problema relatado:
 
-- Parsing do payload Cakto ficou mais tolerante para formatos aninhados.
-- Extracao de email cobre caminhos como `data.customer.email`, `data.buyer.email`, `customer_email`, etc.
-- Eventos como `paid`, `pago`, `completed`, `approved`, `aprovado`, renovacao, cancelamento, reembolso e chargeback sao normalizados.
-- `offer_id` agora aceita variantes como:
-  - ID direto
-  - URL de checkout
-  - IDs com sufixo, como `encsrnp_814929`
-  - tokens separados por `_` ou `-`
-- Assinatura nova sempre grava `plan = pro`.
-- `plus` so e preservado se o usuario ja estiver `plus` e o periodo de 7 dias ja tiver passado.
-- Eventos de usuario inexistente so ficam pendentes se o `offer_id` for conhecido; `offer_id` desconhecido passa a marcar erro em vez de liberar acesso depois por engano.
-- Funcao `cakto-webhook` foi redeployada no Supabase.
+- um admin anterior deixou de aparecer como admin;
+- a funcao de promover outro usuario a admin tinha sumido do app;
+- o comportamento esperado era: admin pode promover outro admin, mas com limite maximo de 6 administradores.
 
-### 2. Migrações Supabase aplicadas
+Arquivos criados/alterados:
 
-Migracoes relevantes:
-
-- `010_preserve_pro_plus_grace_period.sql`
-- `011_admin_paid_access_and_grace_period.sql`
-
-O que a `011` fez:
-
-- Permitiu `provider = manual` em `entitlements`, porque a aba Admin ja tenta criar concessoes manuais.
-- Recriou `sync_plan_from_subscription()` com a regra canonica:
-  - assinatura ativa + menos de 7 dias => `pro`
-  - assinatura ativa + 7 dias ou mais => `plus`
-  - expirado/cancelado/free pode voltar para `started` conforme vencimento
-- Recriou `link_pending_webhook_events()` para processar apenas eventos pendentes com `offer_id` resolvido para `monthly` ou `annual`.
-- Reparou perfis ativos antigos que estavam `plus` antes dos 7 dias.
-- Marcou como processados eventos antigos que tinham atualizado o perfil mas ficaram `processed=false`.
-
-Confirmacao remota apos migracao:
-
-- `active_subscriptions`: 2
-- `active_sub_but_started`: 0
-- `early_plus_active_subs`: 0
-- `approved_unprocessed_no_error`: 0
-- `entitlements`: 0, o que e esperado para Cakto atual porque a fonte canonica e `profiles.subscription_*`
-
-### 3. Admin corrigido para contar pagantes corretamente
-
-Arquivos:
-
-- `src/lib/subscription-access.ts`
-- `src/pages/admin/tabs/AcessosTab.tsx`
+- `src/lib/admin-role.ts`
 - `src/pages/admin/tabs/UsersTab.tsx`
-- `src/pages/admin/tabs/MetricsTab.tsx`
-- `src/pages/admin/tabs/PlanosTab.tsx`
-
-Mudancas:
-
-- Criado helper central `subscription-access.ts` com:
-  - `isActiveSubscription`
-  - `hasPlusGracePeriodPassed`
-  - `resolveEffectivePlan`
-  - `hasPaidSubscriptionAccess`
-- Aba **Acessos** agora conta pagantes pela assinatura ativa em `profiles.subscription_*`, alem de `entitlements` nao manuais.
-- Aba **Acessos** mostra fonte `Cakto` quando o usuario tem assinatura ativa sem entitlement.
-- Aba **Users**, **Metrics** e **Planos** usam plano efetivo, respeitando assinatura ativa e regra dos 7 dias.
-- Revogar acesso pela aba **Acessos** agora expira a assinatura ativa quando o acesso pago veio de Cakto.
-
-### 4. AuthContext alinhado com regra dos 7 dias
-
-Arquivo: `src/contexts/AuthContext.tsx`
-
-- Removido comportamento antigo em que assinatura anual ativa virava `plus` imediatamente.
-- Plano efetivo agora vem de `resolveEffectivePlan`.
-- Upgrade lazy para `plus` so acontece quando:
-  - assinatura esta ativa;
-  - `subscription_started_at` tem pelo menos 7 dias;
-  - perfil ainda nao esta `plus`.
-
-### 5. Tipos atualizados
-
-Arquivo: `src/types/database.types.ts`
-
-- `entitlements.provider` agora inclui `manual`, em sincronia com a migracao 011 e com o Admin.
-
-### 6. Documentacao e configs corrigidas antes desta ultima etapa
-
-Arquivos ajustados anteriormente nesta mesma frente:
-
-- `README.md`
-- `.env.example`
+- `supabase/functions/admin-manage-role/index.ts`
+- `supabase/migrations/014_restore_admin_management.sql`
 - `supabase/config.toml`
-- `src/pages/paywall/PaywallPage.tsx`
 
-Principais pontos:
+O que foi feito:
 
-- Documentacao deixou claro que ha Magic Link e tambem senha.
-- README passou a focar `cakto-webhook`, nao o webhook generico antigo.
-- Seeds do Supabase apontam para `supabase/seed/*.sql`.
-- Paywall passou a comunicar Pro imediato e Plus automatico apos 7 dias ativo.
+- recriada a chamada de frontend para atualizacao de role admin via Edge Function;
+- criada a Edge Function `admin-manage-role`, protegida por JWT e validacao de admin;
+- promovido novamente o usuario `sabedoriakuantica@gmail.com` para admin via migracao;
+- imposto limite de no maximo 6 admins no banco e no backend;
+- protegido o sistema para nao permitir remocao do ultimo admin ativo;
+- restaurado na aba de usuarios o fluxo de:
+  - `Tornar Admin`
+  - `Remover Admin`
 
-## Commits e deploys
+Deploy/back-end:
 
-Commits feitos e enviados para `origin/main`:
+- migracao `014_restore_admin_management.sql` aplicada no Supabase remoto;
+- function `admin-manage-role` publicada no projeto Supabase `ceczkiqbfclewzatqimv`.
 
-- `b5bbb22` - `Fix Cakto webhook subscription flow`
+Commit relacionado:
+
+- `0386f99` - `Restore admin role management`
+
+### 2. Painel Admin refeito visualmente para responsividade melhor
+
+Problema relatado:
+
+- o painel Admin estava com layout ruim, espremido, inconsistente e visualmente abaixo do nivel comercial esperado;
+- a aba de usuarios era a parte mais critica;
+- versoes tablet e mobile do Admin estavam desorganizadas.
+
+Arquivos principais alterados:
+
+- `src/pages/admin/AdminPage.tsx`
+- `src/pages/admin/tabs/UsersTab.tsx`
+- `src/pages/admin/tabs/AcessosTab.tsx`
+- `src/pages/admin/tabs/PlanosTab.tsx`
+- `src/pages/admin/tabs/ContentTab.tsx`
+- `src/pages/admin/tabs/AuditTab.tsx`
+
+O que foi feito:
+
+- o shell do Admin foi reestruturado:
+  - navegação lateral/compacta mais consistente;
+  - topo visual melhor definido;
+  - separacao mais clara entre desktop, tablet e mobile;
+- a aba `UsersTab` foi praticamente refeita:
+  - cards de metrica no topo;
+  - toolbar mais limpa;
+  - acoes menos espremidas;
+  - melhor hierarquia visual de informacoes;
+  - layout em cards mais robusto no tablet/mobile;
+  - tabela desktop com colunas mais funcionais e menos “amassadas”;
+- as abas `Acessos`, `Planos`, `Conteudo` e `Logs` passaram a entrar em modo compacto mais cedo:
+  - breakpoint ajustado de `1024` para `1180`;
+  - isso melhora tablets e notebooks menores, onde antes o layout “quebrava sem quebrar”.
+
+Commit relacionado:
+
+- `48e8ebc` - `Refine admin responsive layout`
+
+Observacao importante:
+
+- a validacao que foi possivel fazer daqui foi estrutural por build/testes;
+- nao houve inspecao autenticada completa do painel Admin em browser automatizado, porque o ambiente nao tinha Playwright/browser pronto nem sessao admin configurada para esse fluxo.
+
+### 3. Progresso de licoes/mapa corrigido
+
+Trabalho feito logo antes desta etapa e mantido como estado atual:
+
+Arquivos relevantes:
+
+- `src/lib/lesson-progress.ts`
+- `src/lib/gamification.ts`
+- `src/hooks/useProgress.ts`
+- `src/hooks/useCurrentModule.ts`
+- `src/pages/lesson/LessonPage.tsx`
+- `src/pages/dashboard/Dashboard.tsx`
+- `tests/unit/lesson-progress.test.ts`
+
+O que foi corrigido:
+
+- conclusao de licao/modulo foi realinhada para nao marcar cedo demais;
+- o Mapa volta a refletir corretamente licoes concluidas;
+- o “Continuar” do dashboard passa a apontar para a proxima licao coerente do modulo.
+
+Commit relacionado:
+
+- `1d8306f` - `Fix lesson progress and admin mobile layouts`
+
+### 4. Recuperacao de senha sem loop
+
+Mantido como estado atual validado:
+
+Arquivos relevantes:
+
+- `src/lib/supabase.ts`
+- `src/pages/auth/AuthCallback.tsx`
+- `src/pages/auth/ResetPasswordPage.tsx`
+
+O que foi corrigido:
+
+- removida disputa entre deteccao automatica da sessao na URL e tratamento manual do link de recovery;
+- pagina de redefinicao passou a aceitar sessao de recovery existente sem reprocessar o token;
+- comportamento esperado agora: link de reset deve levar direto para criacao de nova senha, sem looping.
+
+Commit relacionado:
+
+- `615cc03` - `Fix password recovery redirect loop`
+
+### 5. Cancelamento, reembolso e expiracao de assinatura
+
+Mantido como estado atual do projeto:
+
+Arquivos e pecas relevantes:
+
+- `supabase/functions/cakto-webhook/index.ts`
+- `supabase/functions/subscription-maintenance/index.ts`
+- `api/cron/subscription-maintenance.ts`
+- `vercel.json`
+- `supabase/migrations/013_reconcile_cancellations_and_manual_access.sql`
+- `src/lib/subscription-access.ts`
+- `src/hooks/useSubscription.ts`
+- `src/contexts/AuthContext.tsx`
+
+O que ficou consolidado:
+
+- `refund` / `chargeback` => downgrade imediato;
+- `subscription_canceled` => acesso mantido ate vencimento, depois downgrade;
+- `subscription_renewal_refused` reconhecido no webhook;
+- rotina de manutencao por expiracao adicionada para fechar a lacuna da passagem do tempo;
+- acessos manuais e acessos Cakto tratados de forma separada e consistente.
+
+Commits relacionados:
+
+- `2a1924b` - `Fix cancellation and manual access downgrade flow`
+- `3bea18e` - `Add renewal refusal and subscription expiry maintenance`
+
+### 6. Fluxo de pagamento Cakto estabilizado
+
+Estado funcional confirmado nesta fase recente:
+
+- compra real de teste executada com sucesso;
+- fluxo validado:
+  - `Started gratuito`
+  - `pagamento aprovado`
+  - `webhook recebido`
+  - `e-mail do app enviado`
+  - `plano atualizado para Pro`
+
+Foi identificado anteriormente que o problema raiz era o `cakto-webhook` publicado exigindo JWT do Supabase, o que foi corrigido com deploy publico controlado por secret.
+
+Commits relevantes anteriores desta frente:
+
+- `ff23a68` - `Fix Cakto webhook public auth`
 - `a78acd1` - `Fix admin paid access accounting`
+- `b5bbb22` - `Fix Cakto webhook subscription flow`
 
-Vercel:
+## Estado atual do projeto
 
-- Deploy automatico confirmado como `READY`.
-- Ultimo deploy de producao confirmado:
-  - commit: `a78acd1be4ff0e6833f6295e23d00be62372f240`
-  - mensagem: `Fix admin paid access accounting`
-  - URL: `calc-master-claude-code-56dpa13te.vercel.app`
+### Backend / Supabase
 
-Supabase:
+- projeto remoto vinculado: `ceczkiqbfclewzatqimv`
+- migrations aplicadas ate `014_restore_admin_management.sql`
+- functions importantes ativas:
+  - `cakto-webhook`
+  - `admin-delete-user`
+  - `admin-manage-access`
+  - `admin-manage-role`
+  - `subscription-maintenance`
 
-- Projeto vinculado: `ceczkiqbfclewzatqimv`
-- Migrations remotas e locais sincronizadas ate `011`.
-- `cakto-webhook` redeployado apos os ajustes.
+### Frontend
 
-## Validacoes executadas
+- painel Admin reestruturado, com foco principal na aba Usuarios;
+- breakpoints do Admin mais conservadores para tablet;
+- layout ainda precisa de verificacao humana real no app publicado, especialmente:
+  - `/admin/users`
+  - `/admin/acessos`
+  - `/admin/planos`
+  - `/admin/content`
+  - `/admin/logs`
+  em desktop, tablet e mobile.
 
-- `npm run build`: passou.
-  - Permanecem warnings pre-existentes de CSS/Tailwind/import order e chunk grande.
-- `npx vitest run`: passou, 46 testes.
-- `npx eslint src/lib/subscription-access.ts`: passou.
-- ESLint direcionado em algumas telas Admin ainda aponta problemas pre-existentes de padrao do projeto (`any`, efeitos chamando fetch, fast-refresh), mas nao bloqueia build.
+### Build e testes
 
-## Estado atual observado no banco
+Validacoes executadas nesta fase:
 
-Sem expor emails reais:
+- `npm run build` => passou
+- `npx vitest run` => passou, `54 testes`
 
-- Ha 7 perfis no total.
-- Ha 2 assinaturas Cakto ativas.
-- As 2 assinaturas ativas estao em `pro`, respeitando o periodo de 7 dias.
-- Existe 1 usuario `plus` sem assinatura Cakto ativa, provavelmente concessao/manual/historico.
-- Nao ha entitlements ativos nem registros em `entitlements`.
+Warnings ainda conhecidos no build:
 
-## Atencoes para a proxima sessao
+- `@import` do Google Fonts em `src/index.css` ainda esta abaixo de outras regras;
+- warning de bundle grande continua;
+- isso nao bloqueia deploy, mas ainda e uma pendencia tecnica.
 
-- Remover `SUPABASE_DB_PASSWORD` do `.env.local` local, se ainda estiver la. Ele foi usado apenas para aplicar migracoes via CLI e nao deve ficar salvo.
-- Fazer um teste de compra Cakto real/teste com email de usuario ja cadastrado no plano `started`.
-- Apos compra, verificar:
-  - email de confirmacao via Resend;
-  - `profiles.subscription_status = active`;
-  - `profiles.plan = pro`;
-  - aba Admin > Acessos mostrando o usuario como pagante / fonte Cakto;
-  - modulos Pro liberados e Plus ainda bloqueado ate 7 dias.
-- Depois de 7 dias, login/refresh deve promover para `plus`.
-- Se o email de confirmacao nao chegar, revisar secrets da Edge Function:
-  - `RESEND_API_KEY`
-  - `RESEND_FROM_EMAIL`
-  - `APP_URL`
-- Se compra cair como `unknown_offer_id`, revisar secrets:
-  - `CAKTO_OFFER_MONTHLY_ID`
-  - `CAKTO_OFFER_ANNUAL_ID`
-  - podem conter multiplos valores separados por virgula.
+## Commits mais recentes desta sessao
 
-## Pendencias tecnicas conhecidas
+- `48e8ebc` - `Refine admin responsive layout`
+- `0386f99` - `Restore admin role management`
+- `1d8306f` - `Fix lesson progress and admin mobile layouts`
+- `9a4ca8e` - `Restore approved global typography styling`
+- `194bd82` - `Clean up Vercel CSS build warnings`
 
-- Corrigir warnings CSS do build:
-  - `@import` do Google Fonts deve preceder outras regras.
-  - Tailwind v4/@theme/@tailwind gera warnings no minificador atual.
-- Avaliar reducao/code splitting do bundle principal.
-- Modernizar gradualmente abas Admin para reduzir `any` e satisfazer ESLint completo.
+## Pendencias / proximos passos recomendados
 
-## Observacoes
+### Validacao visual manual
 
-- Nao registrar segredos em documentacao.
-- O webhook generico `webhook-payment` e legado/automatico; o fluxo oficial atual e `cakto-webhook`.
-- Fonte canonica de assinatura Cakto atual: `profiles.subscription_*`, nao `entitlements`.
+Testar em producao apos deploy da Vercel:
+
+1. `Admin > Usuarios`
+2. `Admin > Acessos`
+3. `Admin > Planos`
+4. `Admin > Conteudo`
+5. `Admin > Logs`
+
+Em:
+
+- desktop
+- tablet
+- mobile
+
+Com enfase em:
+
+- espacamento
+- legibilidade
+- botoes de acao
+- overflow horizontal
+- cards comprimidos
+- navegacao do shell Admin
+
+### Validacao funcional manual
+
+Verificar:
+
+- `sabedoriakuantica@gmail.com` aparece como admin;
+- um admin consegue promover outro usuario a admin;
+- o app bloqueia o setimo admin;
+- nao e possivel remover o ultimo admin ativo;
+- o progresso concluido volta com check/estado correto no Mapa;
+- o fluxo de redefinicao de senha cai direto na tela correta;
+- downgrade por cancelamento/expiracao continua coerente com a regra de negocio.
+
+### Pendencias tecnicas abertas
+
+- corrigir o warning de `@import` em `src/index.css` sem quebrar novamente a tipografia/aparencia;
+- fazer inspecao visual autenticada do painel Admin com navegador automatizado ou revisao manual guiada;
+- eventualmente revisar code splitting do bundle principal.
+
+## Observacoes finais
+
+- a frente mais sensivel agora e qualidade visual/UX do painel Admin;
+- a logica de negocio de assinaturas, admins e progresso esta bem mais consistente do que antes;
+- qualquer ajuste futuro no Admin deve considerar sempre:
+  - desktop amplo,
+  - notebook menor,
+  - tablet,
+  - mobile,
+  antes de ser considerado concluido.
