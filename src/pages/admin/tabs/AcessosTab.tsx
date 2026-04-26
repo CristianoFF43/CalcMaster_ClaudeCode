@@ -103,7 +103,7 @@ function accessSource(row: AccessRow): string {
 }
 
 export default function AcessosTab() {
-  const isCompact = useIsMobile(1024)
+  const isCompact = useIsMobile(1180)
   const [rows, setRows]         = useState<AccessRow[]>([])
   const [loading, setLoading]   = useState(true)
   const [search, setSearch]     = useState('')

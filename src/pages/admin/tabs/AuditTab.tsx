@@ -35,7 +35,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function AuditTab() {
-  const isCompact = useIsMobile(1024)
+  const isCompact = useIsMobile(1180)
   const [logs, setLogs]       = useState<AuditRow[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [offset, setOffset]   = useState<number>(0)

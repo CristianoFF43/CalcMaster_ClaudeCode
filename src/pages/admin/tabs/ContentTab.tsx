@@ -400,7 +400,7 @@ function ModuleDesktopRow({
 
 export default function ContentTab() {
   const { isAdmin } = useAuth()
-  const isCompact = useIsMobile(1024)
+  const isCompact = useIsMobile(1180)
   const [dbModules, setDbModules] = useState<DbModule[]>([])
   const [loading, setLoading] = useState(true)
   const [busyPub, setBusyPub] = useState<string | null>(null)

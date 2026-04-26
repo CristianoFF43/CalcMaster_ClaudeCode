@@ -55,7 +55,7 @@ function planIncludes(modulePlan: PlanTier, userPlan: PlanTier): boolean {
 }
 
 export default function PlanosTab() {
-  const isCompact = useIsMobile(1024)
+  const isCompact = useIsMobile(1180)
   const [users, setUsers]           = useState<UserPlan[]>([])
   const [dbMods, setDbMods]         = useState<DbModuleSlim[]>([])
   const [loading, setLoading]       = useState(true)

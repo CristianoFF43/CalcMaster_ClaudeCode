@@ -1,10 +1,6 @@
-﻿// ============================================================
-// CalcMaster - Admin Shell (ETAPA 8)
-// Sidebar nav + nested routes for admin tabs
-// ============================================================
-
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { ArrowLeft, FileText, KeyRound, LayoutDashboard, LogOut, Shield, Sparkles, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import UsersTab from './tabs/UsersTab'
@@ -14,172 +10,369 @@ import ContentTab from './tabs/ContentTab'
 import AuditTab from './tabs/AuditTab'
 
 const NAV_ITEMS = [
-  { label: 'Usuários', path: '/admin/users', icon: '◉' },
-  { label: 'Acessos', path: '/admin/acessos', icon: '🔑' },
-  { label: 'Planos', path: '/admin/planos', icon: '★' },
-  { label: 'Conteúdo', path: '/admin/content', icon: '◈' },
-  { label: 'Logs', path: '/admin/logs', icon: '≡' },
+  {
+    label: 'Usuarios',
+    path: '/admin/users',
+    description: 'Contas, roles e convites',
+    icon: Users,
+  },
+  {
+    label: 'Acessos',
+    path: '/admin/acessos',
+    description: 'Assinaturas e liberacoes',
+    icon: KeyRound,
+  },
+  {
+    label: 'Planos',
+    path: '/admin/planos',
+    description: 'Distribuicao e upgrades',
+    icon: Sparkles,
+  },
+  {
+    label: 'Conteudo',
+    path: '/admin/content',
+    description: 'Modulos, planos e publicacao',
+    icon: FileText,
+  },
+  {
+    label: 'Logs',
+    path: '/admin/logs',
+    description: 'Auditoria do sistema',
+    icon: Shield,
+  },
 ]
+
+function getCurrentItem(pathname: string) {
+  return NAV_ITEMS.find(item => pathname.startsWith(item.path)) ?? NAV_ITEMS[0]
+}
 
 export default function AdminPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signOut } = useAuth()
-  const isMobile = useIsMobile()
+  const isMobile = useIsMobile(768)
+  const isTablet = useIsMobile(1180)
+  const currentItem = getCurrentItem(location.pathname)
 
-  const handleSignOut = async () => { await signOut(); navigate('/login') }
+  const handleSignOut = async () => {
+    await signOut()
+    navigate('/login')
+  }
 
   return (
-    <div style={{ display: isMobile ? 'block' : 'flex', minHeight: '100vh', background: '#0A0A0F' }}>
-      <aside style={{
-        width: isMobile ? '100%' : 240,
-        background: '#12121A',
-        borderRight: isMobile ? 'none' : '1px solid rgba(255,255,255,0.08)',
-        borderBottom: isMobile ? '1px solid rgba(255,255,255,0.08)' : 'none',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: isMobile ? '14px 0 10px' : '24px 0',
-        flexShrink: 0,
-      }}>
-        <div style={{ padding: isMobile ? '0 16px 12px' : '0 20px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <img
-            src="/logo-calcmaster.png"
-            alt="CalcMaster"
+    <div style={{ minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF' }}>
+      <div
+        style={{
+          display: isTablet ? 'block' : 'grid',
+          gridTemplateColumns: isTablet ? undefined : '272px minmax(0, 1fr)',
+          minHeight: '100vh',
+        }}
+      >
+        <aside
+          style={{
+            position: isTablet ? 'sticky' : 'sticky',
+            top: 0,
+            alignSelf: 'start',
+            zIndex: 20,
+            background: 'rgba(10,10,15,0.94)',
+            backdropFilter: 'blur(16px)',
+            borderRight: isTablet ? 'none' : '1px solid rgba(255,255,255,0.08)',
+            borderBottom: isTablet ? '1px solid rgba(255,255,255,0.08)' : 'none',
+          }}
+        >
+          <div
             style={{
-              width: isMobile ? 132 : 144,
-              maxWidth: '100%',
-              height: 'auto',
-              display: 'block',
-              background: 'transparent',
-              marginBottom: 8,
+              padding: isMobile ? '14px 14px 12px' : isTablet ? '16px 18px 14px' : '22px 18px 18px',
+              display: 'flex',
+              flexDirection: isTablet ? 'column' : 'column',
+              gap: 16,
             }}
-          />
-          <h2 style={{ fontFamily: '"Syne", system-ui, sans-serif', fontSize: isMobile ? 20 : 18, color: '#F8F8FF', margin: '0 0 12px', fontWeight: 700 }}>
-            Admin
-          </h2>
-          <button
-            onClick={() => navigate('/dashboard')}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 7,
-              width: isMobile ? 'auto' : '100%', padding: '8px 10px',
-              background: 'rgba(124,58,237,0.1)',
-              border: '1px solid rgba(124,58,237,0.3)',
-              borderRadius: 8, cursor: 'pointer',
-              color: '#A78BFA',
-              fontFamily: '"Outfit", system-ui, sans-serif',
-              fontSize: 14, fontWeight: 600,
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.2)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.1)')}
           >
-            {'← Dashboard'}
-          </button>
-        </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: isMobile ? 44 : 52,
+                  height: isMobile ? 44 : 52,
+                  borderRadius: 14,
+                  background: 'linear-gradient(180deg, rgba(124,58,237,0.22), rgba(124,58,237,0.06))',
+                  border: '1px solid rgba(124,58,237,0.28)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                }}
+              >
+                <img
+                  src="/logo-calcmaster.png"
+                  alt="CalcMaster"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
 
-        <nav style={{
-          flex: 1,
-          padding: isMobile ? '10px 10px' : '16px 12px',
-          display: 'flex',
-          flexDirection: isMobile ? 'row' : 'column',
-          gap: isMobile ? 8 : 0,
-          overflowX: isMobile ? 'auto' : 'visible',
-        }}>
-          {NAV_ITEMS.map(item => {
-            const active = location.pathname.startsWith(item.path)
-            return (
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontFamily: '"Syne", system-ui, sans-serif',
+                    fontSize: isMobile ? 18 : 20,
+                    fontWeight: 700,
+                    lineHeight: 1.05,
+                  }}
+                >
+                  CalcMaster Admin
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    fontSize: 12,
+                    color: '#9CA3AF',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  Painel operacional e de governanca
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 10,
+                flexWrap: isMobile ? 'wrap' : 'nowrap',
+              }}
+            >
               <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
+                onClick={() => navigate('/dashboard')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 12px',
+                  background: 'rgba(124,58,237,0.14)',
+                  border: '1px solid rgba(124,58,237,0.3)',
+                  borderRadius: 12,
+                  color: '#C4B5FD',
+                  fontFamily: '"Outfit", system-ui, sans-serif',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <ArrowLeft size={15} />
+                Dashboard
+              </button>
+
+              {isTablet && (
+                <button
+                  onClick={handleSignOut}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '10px 12px',
+                    background: 'transparent',
+                    border: '1px solid rgba(239,68,68,0.24)',
+                    borderRadius: 12,
+                    color: '#F87171',
+                    fontFamily: '"Outfit", system-ui, sans-serif',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={15} />
+                  Sair
+                </button>
+              )}
+            </div>
+          </div>
+
+          <nav
+            style={{
+              display: 'flex',
+              flexDirection: isTablet ? 'row' : 'column',
+              gap: 10,
+              padding: isTablet ? '0 14px 14px' : '0 14px 14px',
+              overflowX: isTablet ? 'auto' : 'visible',
+            }}
+          >
+            {NAV_ITEMS.map(item => {
+              const active = location.pathname.startsWith(item.path)
+              const Icon = item.icon
+
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    minWidth: isTablet ? 220 : 'auto',
+                    width: isTablet ? 'auto' : '100%',
+                    textAlign: 'left',
+                    padding: isTablet ? '12px 14px' : '13px 14px',
+                    borderRadius: 16,
+                    border: active ? '1px solid rgba(124,58,237,0.4)' : '1px solid rgba(255,255,255,0.06)',
+                    background: active ? 'linear-gradient(180deg, rgba(124,58,237,0.2), rgba(124,58,237,0.08))' : 'rgba(255,255,255,0.02)',
+                    color: active ? '#F8F8FF' : '#C0C4D1',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 12,
+                      background: active ? 'rgba(124,58,237,0.24)' : 'rgba(255,255,255,0.04)',
+                      border: active ? '1px solid rgba(124,58,237,0.28)' : '1px solid rgba(255,255,255,0.05)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon size={16} />
+                  </div>
+
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>{item.label}</div>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: active ? '#C4B5FD' : '#7C8295',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {item.description}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </nav>
+
+          {!isTablet && (
+            <div style={{ padding: '0 14px 18px' }}>
+              <button
+                onClick={handleSignOut}
+                style={{
+                  display: 'inline-flex',
+                  width: '100%',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '12px 14px',
+                  background: 'transparent',
+                  border: '1px solid rgba(239,68,68,0.24)',
+                  borderRadius: 14,
+                  color: '#F87171',
+                  fontFamily: '"Outfit", system-ui, sans-serif',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <LogOut size={15} />
+                Sair
+              </button>
+            </div>
+          )}
+        </aside>
+
+        <main style={{ minWidth: 0 }}>
+          <div
+            style={{
+              maxWidth: 1540,
+              margin: '0 auto',
+              padding: isMobile ? 14 : isTablet ? 18 : 28,
+            }}
+          >
+            <div
+              style={{
+                marginBottom: 22,
+                padding: isMobile ? 16 : 18,
+                borderRadius: 20,
+                border: '1px solid rgba(255,255,255,0.07)',
+                background: 'linear-gradient(180deg, rgba(18,18,26,0.96), rgba(18,18,26,0.72))',
+              }}
+            >
+              <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
-                  width: isMobile ? 'auto' : '100%',
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  marginBottom: 4,
-                  background: active ? 'rgba(124,58,237,0.18)' : 'transparent',
-                  border: active ? '1px solid rgba(124,58,237,0.4)' : '1px solid transparent',
-                  borderRadius: 8,
-                  color: active ? '#F8F8FF' : '#9CA3AF',
-                  fontFamily: '"Outfit", system-ui, sans-serif',
-                  fontSize: 15,
-                  fontWeight: active ? 600 : 400,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
+                  justifyContent: 'space-between',
+                  gap: 14,
+                  flexWrap: 'wrap',
                 }}
               >
-                <span style={{ fontSize: 13, opacity: 0.7 }}>{item.icon}</span>
-                {item.label}
-              </button>
-            )
-          })}
-        </nav>
+                <div>
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '5px 10px',
+                      marginBottom: 10,
+                      borderRadius: 999,
+                      border: '1px solid rgba(124,58,237,0.25)',
+                      background: 'rgba(124,58,237,0.08)',
+                      color: '#C4B5FD',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: 1,
+                    }}
+                  >
+                    <LayoutDashboard size={13} />
+                    Painel administrativo
+                  </div>
 
-        <div style={{ padding: '12px 12px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-          <button
-            onClick={handleSignOut}
-            style={{
-              display: 'block',
-              width: isMobile ? 'auto' : '100%',
-              padding: '10px 12px',
-              background: 'transparent',
-              border: '1px solid rgba(239,68,68,0.3)',
-              borderRadius: 8,
-              color: '#EF4444',
-              fontFamily: '"Outfit", system-ui, sans-serif',
-              fontSize: 15,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            Sair
-          </button>
-        </div>
-      </aside>
+                  <h1
+                    style={{
+                      fontFamily: '"Syne", system-ui, sans-serif',
+                      fontSize: isMobile ? 24 : 28,
+                      lineHeight: 1.05,
+                      margin: 0,
+                    }}
+                  >
+                    {currentItem.label}
+                  </h1>
+                  <p style={{ margin: '8px 0 0', fontSize: 14, color: '#9CA3AF' }}>
+                    {currentItem.description}
+                  </p>
+                </div>
+              </div>
+            </div>
 
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {!isMobile && <header style={{
-          height: 64,
-          background: '#12121A',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 32px',
-          flexShrink: 0,
-        }}>
-          <h1 style={{
-            fontFamily: '"Syne", system-ui, sans-serif',
-            fontSize: 20,
-            color: '#F8F8FF',
-            margin: 0,
-            fontWeight: 700,
-          }}>
-            CalcMaster Admin
-          </h1>
-        </header>}
-
-        <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 16 : 32 }}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Routes>
-              <Route index element={<Navigate to="users" replace />} />
-              <Route path="users" element={<UsersTab />} />
-              <Route path="acessos" element={<AcessosTab />} />
-              <Route path="planos" element={<PlanosTab />} />
-              <Route path="content" element={<ContentTab />} />
-              <Route path="logs" element={<AuditTab />} />
-            </Routes>
-          </motion.div>
-        </div>
-      </main>
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              <Routes>
+                <Route index element={<Navigate to="users" replace />} />
+                <Route path="users" element={<UsersTab />} />
+                <Route path="acessos" element={<AcessosTab />} />
+                <Route path="planos" element={<PlanosTab />} />
+                <Route path="content" element={<ContentTab />} />
+                <Route path="logs" element={<AuditTab />} />
+              </Routes>
+            </motion.div>
+          </div>
+        </main>
+      </div>
     </div>
   )
 }
-
