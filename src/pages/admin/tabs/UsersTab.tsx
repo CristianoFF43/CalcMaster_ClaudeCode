@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Mail, Shield, Trash2, UserCog, UserPlus, Users as UsersIcon, Zap } from 'lucide-react'
+import { LineChart, Mail, Shield, Trash2, UserCog, UserPlus, Users as UsersIcon, Zap } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { logAudit } from '@/lib/audit'
 import { adminSetUserAccess } from '@/lib/admin-access'
 import { adminSetUserRole } from '@/lib/admin-role'
 import { resolveEffectivePlan } from '@/lib/subscription-access'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import UserProgressModal from '../components/UserProgressModal'
 
 interface UserRow {
   id: string
@@ -74,7 +75,8 @@ function smallButtonStyle(colors: {
 
 export default function UsersTab() {
   const isPhone = useIsMobile(768)
-  const isTabletOrDown = useIsMobile(1280)
+  const isTabletOrDown = useIsMobile(1440)
+  const [progressUser, setProgressUser] = useState<{ id: string; email: string; display_name: string | null } | null>(null)
   const [users, setUsers] = useState<UserRow[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -223,6 +225,14 @@ export default function UsersTab() {
 
   return (
     <div style={{ fontFamily: '"Outfit", system-ui, sans-serif' }}>
+      {progressUser && (
+        <UserProgressModal
+          userId={progressUser.id}
+          userEmail={progressUser.email}
+          userDisplayName={progressUser.display_name}
+          onClose={() => setProgressUser(null)}
+        />
+      )}
       <div
         style={{
           display: 'grid',
@@ -512,6 +522,18 @@ export default function UsersTab() {
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
+                      onClick={() => setProgressUser({ id: user.id, email: user.email, display_name: user.display_name })}
+                      style={smallButtonStyle({
+                        bg: 'rgba(16,185,129,0.12)',
+                        border: 'rgba(16,185,129,0.35)',
+                        color: '#34D399',
+                      })}
+                    >
+                      <LineChart size={14} />
+                      Progresso
+                    </button>
+
+                    <button
                       onClick={() => changeAdminRole(user.id, !user.is_admin, user.email)}
                       disabled={isRoleBusy}
                       style={smallButtonStyle({
@@ -637,7 +659,7 @@ export default function UsersTab() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(280px, 1.6fr) 110px 90px 120px 130px minmax(260px, 1fr)',
+              gridTemplateColumns: 'minmax(240px, 1.4fr) 100px 90px 130px 120px minmax(360px, 1.2fr)',
               gap: 16,
               padding: '14px 18px',
               borderBottom: '1px solid rgba(255,255,255,0.08)',
@@ -668,7 +690,7 @@ export default function UsersTab() {
                 key={user.id}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'minmax(280px, 1.6fr) 110px 90px 120px 130px minmax(260px, 1fr)',
+                  gridTemplateColumns: 'minmax(240px, 1.4fr) 100px 90px 130px 120px minmax(360px, 1.2fr)',
                   gap: 16,
                   padding: '16px 18px',
                   alignItems: 'center',
@@ -719,6 +741,18 @@ export default function UsersTab() {
 
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => setProgressUser({ id: user.id, email: user.email, display_name: user.display_name })}
+                      style={smallButtonStyle({
+                        bg: 'rgba(16,185,129,0.12)',
+                        border: 'rgba(16,185,129,0.35)',
+                        color: '#34D399',
+                      })}
+                    >
+                      <LineChart size={14} />
+                      Progresso
+                    </button>
+
                     <button
                       onClick={() => changeAdminRole(user.id, !user.is_admin, user.email)}
                       disabled={isRoleBusy}

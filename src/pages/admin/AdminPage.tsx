@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, FileText, KeyRound, LayoutDashboard, LogOut, Shield, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, FileText, KeyRound, LogOut, Shield, Sparkles, UserCircle2, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import UsersTab from './tabs/UsersTab'
@@ -42,17 +42,14 @@ const NAV_ITEMS = [
   },
 ]
 
-function getCurrentItem(pathname: string) {
-  return NAV_ITEMS.find(item => pathname.startsWith(item.path)) ?? NAV_ITEMS[0]
-}
-
 export default function AdminPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { signOut } = useAuth()
+  const { signOut, user } = useAuth()
   const isMobile = useIsMobile(768)
   const isTablet = useIsMobile(1180)
-  const currentItem = getCurrentItem(location.pathname)
+  const adminEmail = user?.email ?? ''
+  const adminInitial = adminEmail ? adminEmail.charAt(0).toUpperCase() : 'A'
 
   const handleSignOut = async () => {
     await signOut()
@@ -195,6 +192,61 @@ export default function AdminPage() {
             </div>
           </div>
 
+          {adminEmail && (
+            <div
+              style={{
+                margin: isTablet ? '0 14px 12px' : '0 14px 14px',
+                padding: '12px 14px',
+                borderRadius: 14,
+                border: '1px solid rgba(124,58,237,0.22)',
+                background: 'linear-gradient(180deg, rgba(124,58,237,0.10), rgba(124,58,237,0.02))',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  background: 'rgba(124,58,237,0.22)',
+                  border: '1px solid rgba(124,58,237,0.32)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  color: '#C4B5FD',
+                  fontWeight: 700,
+                  flexShrink: 0,
+                  fontFamily: '"Outfit", system-ui, sans-serif',
+                }}
+              >
+                {adminInitial}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                  <UserCircle2 size={12} color="#A78BFA" />
+                  <span style={{ fontSize: 10, fontWeight: 700, color: '#A78BFA', textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Logado como
+                  </span>
+                </div>
+                <div
+                  title={adminEmail}
+                  style={{
+                    fontFamily: '"DM Mono", monospace',
+                    fontSize: 12,
+                    color: '#F8F8FF',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {adminEmail}
+                </div>
+              </div>
+            </div>
+          )}
+
           <nav
             style={{
               display: 'flex',
@@ -298,63 +350,6 @@ export default function AdminPage() {
               padding: isMobile ? 14 : isTablet ? 18 : 28,
             }}
           >
-            <div
-              style={{
-                marginBottom: 22,
-                padding: isMobile ? 16 : 18,
-                borderRadius: 20,
-                border: '1px solid rgba(255,255,255,0.07)',
-                background: 'linear-gradient(180deg, rgba(18,18,26,0.96), rgba(18,18,26,0.72))',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 14,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '5px 10px',
-                      marginBottom: 10,
-                      borderRadius: 999,
-                      border: '1px solid rgba(124,58,237,0.25)',
-                      background: 'rgba(124,58,237,0.08)',
-                      color: '#C4B5FD',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: 1,
-                    }}
-                  >
-                    <LayoutDashboard size={13} />
-                    Painel administrativo
-                  </div>
-
-                  <h1
-                    style={{
-                      fontFamily: '"Syne", system-ui, sans-serif',
-                      fontSize: isMobile ? 24 : 28,
-                      lineHeight: 1.05,
-                      margin: 0,
-                    }}
-                  >
-                    {currentItem.label}
-                  </h1>
-                  <p style={{ margin: '8px 0 0', fontSize: 14, color: '#9CA3AF' }}>
-                    {currentItem.description}
-                  </p>
-                </div>
-              </div>
-            </div>
-
             <motion.div
               key={location.pathname}
               initial={{ opacity: 0, y: 4 }}

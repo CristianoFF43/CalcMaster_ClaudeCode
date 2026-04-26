@@ -446,10 +446,18 @@ export async function completeLessonProgress(
     }
   }
 
-  // XP base da lição
-  const xpEvent = await awardXP(userId, 'lesson_complete', moduleId,
-    accuracy === 100 ? 'perfect_score' : undefined
-  )
+  // XP base da lição — só concede em avanço real:
+  //  - primeira vez que se completa esta etapa do módulo (sessions > maxSessions anterior)
+  //  - e o módulo ainda não estava finalizado (evita farm de XP em repetições)
+  const advancedStage = sessions > maxSessions
+  const wasAlreadyDone = existingStatus === 'completed' || existingStatus === 'mastered'
+  const shouldAwardXP = advancedStage && !wasAlreadyDone
+
+  const xpEvent = shouldAwardXP
+    ? await awardXP(userId, 'lesson_complete', moduleId,
+        accuracy === 100 ? 'perfect_score' : undefined
+      )
+    : { amount: 0, reason: 'lesson_complete' as const, bonusAmount: undefined, bonusReason: undefined }
 
   // Atualiza streak
   await updateStreak(userId)
