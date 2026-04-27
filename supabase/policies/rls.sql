@@ -14,6 +14,15 @@ CREATE POLICY "profiles_select_own" ON public.profiles
 CREATE POLICY "profiles_update_own" ON public.profiles
   FOR UPDATE USING (id = auth.uid());
 
+-- Admin pode ler qualquer perfil (necessário para o painel admin listar usuários)
+CREATE POLICY "profiles_select_admin" ON public.profiles
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.user_roles ur
+      WHERE ur.user_id = auth.uid() AND ur.role = 'admin'
+    )
+  );
+
 -- ─────────────────────────────────────────
 -- USER_ROLES
 -- ─────────────────────────────────────────
@@ -228,6 +237,15 @@ CREATE POLICY "user_achievements_select_own" ON public.user_achievements
 
 CREATE POLICY "user_achievements_insert_own" ON public.user_achievements
   FOR INSERT WITH CHECK (user_id = auth.uid());
+
+-- Admin pode ler conquistas de qualquer usuário (modal de progresso no admin)
+CREATE POLICY "user_achievements_select_admin" ON public.user_achievements
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.user_roles ur
+      WHERE ur.user_id = auth.uid() AND ur.role = 'admin'
+    )
+  );
 
 -- ─────────────────────────────────────────
 -- AUDIT_LOGS
