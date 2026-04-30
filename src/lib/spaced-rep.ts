@@ -142,6 +142,8 @@ export async function initSpacedRepetition(
 ): Promise<void> {
   const nextReview = addDays(new Date(), 1).toISOString().split('T')[0]
 
+  // ignoreDuplicates: true → INSERT...ON CONFLICT DO NOTHING
+  // Não sobrescreve registro existente que já tem progresso real
   await supabase.from('spaced_repetition').upsert({
     user_id:        userId,
     module_id:      moduleId,
@@ -150,5 +152,5 @@ export async function initSpacedRepetition(
     repetitions:    0,
     next_review_at: nextReview,
     last_accuracy:  null,
-  }, { onConflict: 'user_id,module_id' })
+  }, { onConflict: 'user_id,module_id', ignoreDuplicates: true })
 }

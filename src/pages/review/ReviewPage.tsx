@@ -72,7 +72,13 @@ export default function ReviewPage() {
   }, [isLoading])
 
   const loadExercise = (reviewItems: ReviewItem[], idx: number) => {
-    if (idx >= reviewItems.length) { setPhase('complete'); return }
+    if (idx >= reviewItems.length) {
+      setPhase('complete')
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('calcmaster:refresh'))
+      }
+      return
+    }
     const item = reviewItems[idx]
     const config: ExerciseConfig = {
       technique: item.technique,
@@ -100,20 +106,21 @@ export default function ReviewPage() {
     const result = validateFullAnswer(val, exercise.correctAnswer, exercise.operandA, exercise.operandB, exercise.technique)
     setLastResult({ isCorrect: result.isCorrect, correct: result.correctAnswer })
     setSessionTotal(t => t + 1)
+    if (result.isCorrect) setSessionCorrect(c => c + 1)
     setPhase('feedback')
 
     const accuracy = result.isCorrect ? 90 : 30
     const moduleId = items[currentIdx]?.moduleId
-    if (moduleId) {
-      await updateSpacedRepetition(user.id, moduleId, accuracy)
-    }
 
-    if (result.isCorrect) {
-      setSessionCorrect(c => c + 1)
-      const xpEvent = await awardXP(user.id, 'review_complete', exercise.technique)
-      const xp = xpEvent.amount
-      setLastXP(xp)
-      setShowXP(true)
+    try {
+      if (moduleId) await updateSpacedRepetition(user.id, moduleId, accuracy)
+      if (result.isCorrect) {
+        const xpEvent = await awardXP(user.id, 'review_complete', exercise.technique)
+        setLastXP(xpEvent.amount)
+        setShowXP(true)
+      }
+    } catch (err) {
+      console.error('[ReviewPage] Erro ao salvar revisão:', err)
     }
   }
 
