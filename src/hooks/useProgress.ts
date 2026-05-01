@@ -77,5 +77,9 @@ export function useProgress(userId: string | undefined, userPlan: Plan = 'starte
     return hasPlanAccess(userPlan, required) ? 'available' : 'locked'
   }
 
-  return { progress, isLoading, getModuleStatus }
+  const getModuleSessions = (technique: string): number => {
+    return progress.find(p => p.moduleId === technique)?.sessionsCount ?? 0
+  }
+
+  return { progress, isLoading, getModuleStatus, getModuleSessions }
 }

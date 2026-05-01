@@ -182,6 +182,7 @@ interface PhaseSectionProps {
   modules: ModuleDefinition[]
   selected: ModuleDefinition | null
   getStatus: (t: string) => NodeStatus
+  getSessions: (t: string) => number
   userPlan: string
   isAdmin: boolean
   isMobile: boolean
@@ -194,7 +195,7 @@ interface PhaseSectionProps {
 }
 
 function PhaseSection({
-  phase, modules, selected, getStatus, userPlan, isAdmin,
+  phase, modules, selected, getStatus, getSessions, userPlan, isAdmin,
   isMobile, isNarrow, isTablet, quizUnlocked, quizProgress, onSelect, onQuiz,
 }: PhaseSectionProps) {
   const cfg = PHASE_CONFIG[phase]
@@ -305,6 +306,20 @@ function PhaseSection({
               const modNum = MODULE_NUMBERS[module.technique]
               const shortLabel = SHORT_LABELS[module.technique] ?? module.technique.slice(0, 5)
 
+              // Progresso interno do módulo (lições já feitas / total de lições)
+              // Renderiza um anel segmentado em volta do nó, estilo Duolingo.
+              const stages = Math.max(module.stageCount, 1)
+              const sessions = Math.min(getSessions(module.technique), stages)
+              const showRing = stages > 1 && sessions > 0 && status !== 'locked' && status !== 'completed' && status !== 'mastered'
+              const ringRadius = nodeSize / 2 + 4
+              const ringStroke = 2.5
+              const ringSize = (ringRadius + ringStroke) * 2
+              const circumference = 2 * Math.PI * ringRadius
+              const gapDeg = stages > 1 ? 6 : 0
+              const segDeg = (360 - gapDeg * stages) / stages
+              const segLen = (segDeg / 360) * circumference
+              const gapLen = (gapDeg / 360) * circumference
+
               return (
                 <motion.button
                   key={module.technique}
@@ -351,6 +366,44 @@ function PhaseSection({
                       flexShrink: 0,
                     }}
                   >
+                    {/* Anel de progresso interno do módulo (lições) */}
+                    {showRing && (
+                      <svg
+                        width={ringSize}
+                        height={ringSize}
+                        viewBox={`0 0 ${ringSize} ${ringSize}`}
+                        style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: `translate(-50%, -50%) rotate(-90deg)`,
+                          pointerEvents: 'none',
+                          overflow: 'visible',
+                        }}
+                        aria-hidden="true"
+                      >
+                        {Array.from({ length: stages }).map((_, i) => {
+                          const isDone = i < sessions
+                          const offset = -(i * (segLen + gapLen))
+                          return (
+                            <circle
+                              key={i}
+                              cx={ringSize / 2}
+                              cy={ringSize / 2}
+                              r={ringRadius}
+                              fill="none"
+                              stroke={isDone ? cfg.color : 'rgba(255,255,255,0.08)'}
+                              strokeWidth={ringStroke}
+                              strokeLinecap="round"
+                              strokeDasharray={`${segLen} ${circumference - segLen}`}
+                              strokeDashoffset={offset}
+                              style={{ transition: 'stroke 0.25s ease' }}
+                            />
+                          )
+                        })}
+                      </svg>
+                    )}
+
                     <span style={{ fontSize: isNarrow ? 12 : isMobile ? 14 : 16, lineHeight: 1 }}>
                       {STATUS_ICON[status]}
                     </span>
@@ -457,7 +510,7 @@ function PhaseSection({
 // ── Página principal ─────────────────────────────────────────
 export default function SkillTreePage() {
   const { user, plan, isAdmin } = useAuth()
-  const { getModuleStatus } = useProgress(user?.id, plan, isAdmin)
+  const { getModuleStatus, getModuleSessions } = useProgress(user?.id, plan, isAdmin)
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const isNarrow = useIsMobile(430)
@@ -552,6 +605,7 @@ export default function SkillTreePage() {
             modules={BY_PHASE[phase]}
             selected={selected}
             getStatus={t => getModuleStatus(t) as NodeStatus}
+            getSessions={getModuleSessions}
             userPlan={plan}
             isAdmin={isAdmin}
             isMobile={isMobile}
