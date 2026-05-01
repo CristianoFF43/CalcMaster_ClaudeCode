@@ -13,6 +13,7 @@ import { useProgress } from '@/hooks/useProgress'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { CURRICULUM, PHASE_LABELS, SYSTEM_LABELS, type ModuleDefinition } from '@/constants/curriculum'
 import { getRequiredPlanForTechnique, hasPlanAccess } from '@/lib/plan-access'
+import { getNextLessonIndex } from '@/lib/lesson-progress'
 
 // Short readable labels per technique
 const SHORT_LABELS: Record<string, string> = {
@@ -651,7 +652,11 @@ export default function SkillTreePage() {
             isMobile={isMobile}
             isNarrow={isNarrow}
             onClose={() => setSelected(null)}
-            onStart={() => navigate(`/lesson/${selected.technique}/0`)}
+            onStart={() => {
+              const sessions = getModuleSessions(selected.technique)
+              const nextIdx = getNextLessonIndex(sessions, selected.stageCount)
+              navigate(`/lesson/${selected.technique}/${nextIdx}`)
+            }}
             onUpgrade={() => navigate('/upgrade')}
           />
         )}
