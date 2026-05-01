@@ -45,6 +45,12 @@ interface QuizMasteryRow {
 
 // ─── XP ─────────────────────────────────────────────────────
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+function safeUuidRef(referenceId: string | undefined): string | null {
+  if (!referenceId) return null
+  return UUID_RE.test(referenceId) ? referenceId : null
+}
+
 export async function awardXP(
   userId: string,
   reason: keyof typeof XP_RULES,
@@ -54,15 +60,22 @@ export async function awardXP(
   const baseAmount = XP_RULES[reason]
   const bonusAmount = bonusReason ? XP_RULES[bonusReason] : 0
 
-  // Verifica streak para multiplicador
-  const { data: profile } = await supabase
+  // Verifica streak para multiplicador. Se o profile não puder ser lido
+  // (RLS, rede, etc.) abortamos — caso contrário usaríamos xp_total=0
+  // como base e o UPDATE seguinte sobrescreveria todo XP acumulado.
+  const { data: profile, error: profErr } = await supabase
     .from('profiles')
     .select('xp_total, level, streak_current')
     .eq('id', userId)
     .single()
 
+  if (profErr || !profile) {
+    console.error('[awardXP] profile fetch failed; abort to avoid XP wipe:', profErr)
+    return { amount: 0, reason, bonusAmount: undefined, bonusReason }
+  }
+
   const multiplier = reason === 'streak_daily'
-    ? getStreakMultiplier(profile?.streak_current ?? 0)
+    ? getStreakMultiplier(profile.streak_current ?? 0)
     : 1
 
   const finalBaseAmount = Math.round(baseAmount * multiplier)
@@ -71,32 +84,37 @@ export async function awardXP(
     : 0
   const finalAmount = finalBaseAmount + finalBonusAmount
 
-  // Insere transacao base
-  await (supabase as any).from('xp_transactions').insert({
+  // reference_id é UUID na tabela; só passa se realmente for UUID,
+  // caso contrário o INSERT falha e a contagem de conquistas
+  // (que filtra xp_transactions por reason) fica errada.
+  const safeRef = safeUuidRef(referenceId)
+
+  const { error: insErr } = await (supabase as any).from('xp_transactions').insert({
     user_id: userId,
     amount: finalBaseAmount,
     reason,
-    reference_id: referenceId ?? null,
+    reference_id: safeRef,
   })
+  if (insErr) console.error('[awardXP] xp_transactions insert failed:', insErr, { reason, userId })
 
-  // Insere bonus como evento proprio para manter rastreabilidade por reason
   if (bonusReason && finalBonusAmount > 0) {
-    await (supabase as any).from('xp_transactions').insert({
+    const { error: bonusErr } = await (supabase as any).from('xp_transactions').insert({
       user_id: userId,
       amount: finalBonusAmount,
       reason: bonusReason,
-      reference_id: referenceId ?? null,
+      reference_id: safeRef,
     })
+    if (bonusErr) console.error('[awardXP] bonus xp_transactions insert failed:', bonusErr, { bonusReason })
   }
 
-  // Atualiza xp_total e level no profile
-  const newXP    = (profile?.xp_total ?? 0) + finalAmount
+  const newXP    = (profile.xp_total ?? 0) + finalAmount
   const newLevel = getLevelFromXP(newXP).level
 
-  await supabase
+  const { error: updErr } = await supabase
     .from('profiles')
     .update({ xp_total: newXP, level: newLevel })
     .eq('id', userId)
+  if (updErr) console.error('[awardXP] profile update failed:', updErr)
 
   return {
     amount: finalAmount,
