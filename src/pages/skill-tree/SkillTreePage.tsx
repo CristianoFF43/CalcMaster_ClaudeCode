@@ -311,8 +311,11 @@ function PhaseSection({
               const stages = Math.max(module.stageCount, 1)
               const sessions = Math.min(getSessions(module.technique), stages)
               const showRing = stages > 1 && sessions > 0 && status !== 'locked' && status !== 'completed' && status !== 'mastered'
-              const ringRadius = nodeSize / 2 + 4
-              const ringStroke = 2.5
+              // Espaço horizontal por nó em mobile = nodeSize + 10. Para o anel
+              // não invadir o vizinho, mantemos o offset+stroke <= 5px de cada lado.
+              const ringOffset = isNarrow ? 1.5 : isMobile ? 2.5 : isTablet ? 3 : 4
+              const ringStroke = isNarrow ? 2 : isMobile ? 2.25 : 2.5
+              const ringRadius = nodeSize / 2 + ringOffset
               const ringSize = (ringRadius + ringStroke) * 2
               const circumference = 2 * Math.PI * ringRadius
               const gapDeg = stages > 1 ? 6 : 0
