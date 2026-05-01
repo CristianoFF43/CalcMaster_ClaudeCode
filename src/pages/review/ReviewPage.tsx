@@ -12,9 +12,8 @@ import { useStreak } from '@/hooks/useStreak'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { generateExercise } from '@/lib/exercise-generator'
 import { validateFullAnswer } from '@/lib/validators'
-import { updateSpacedRepetition } from '@/lib/spaced-rep'
+import { updateSpacedRepetition, postponeReview } from '@/lib/spaced-rep'
 import { awardXP } from '@/lib/gamification'
-import { supabase } from '@/lib/supabase'
 import type { GeneratedExercise, ExerciseConfig, Technique } from '@/types/exercise.types'
 import AppShell from '@/components/layout/AppShell'
 import XPFloatAnimation from '@/components/gamification/XPFloatAnimation'
@@ -45,30 +44,22 @@ export default function ReviewPage() {
   const [showXP, setShowXP] = useState(false)
   const [lastXP, setLastXP] = useState(0)
 
-  // Fetch techniques for due module IDs
+  // Resolve dueReviews → ReviewItems. A técnica já vem do hook
+  // (filtrado por módulo publicado), então não precisamos buscar
+  // de novo nem usar fallback que mascararia dados ruins.
+  // Roda só uma vez por mount (após carregar): dispatches de
+  // 'calcmaster:refresh' durante a sessão não devem reiniciar items.
   useEffect(() => {
     if (isLoading) return
     if (dueReviews.length === 0) { setPhase('empty'); return }
 
-    const ids = dueReviews.map(r => r.moduleId)
-    ;(supabase as any)
-      .from('modules')
-      .select('id, technique')
-      .in('id', ids)
-      .then(({ data }: { data: Array<{ id: string; technique: string }> | null }) => {
-        const techniqueMap: Record<string, string> = {}
-        for (const row of data ?? []) {
-          if (row.technique) techniqueMap[row.id] = row.technique
-        }
-        const resolved = dueReviews
-          .map(r => ({
-            moduleId: r.moduleId,
-            technique: (techniqueMap[r.moduleId] ?? 'x11') as Technique,
-          }))
-          .filter(r => r.technique)
-        setItems(resolved)
-        loadExercise(resolved, 0)
-      })
+    const resolved: ReviewItem[] = dueReviews.map(r => ({
+      moduleId: r.moduleId,
+      technique: r.technique as Technique,
+    }))
+    setItems(resolved)
+    loadExercise(resolved, 0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoading])
 
   const loadExercise = (reviewItems: ReviewItem[], idx: number) => {
@@ -92,7 +83,11 @@ export default function ReviewPage() {
       setPhase('answering')
       setInputValue('')
       setLastResult(null)
-    } catch {
+    } catch (err) {
+      // Não foi possível gerar exercício para este módulo —
+      // adia 7 dias para que não fique reaparecendo no alerta.
+      console.warn('[ReviewPage] generateExercise failed for', item.moduleId, err)
+      if (user) postponeReview(user.id, item.moduleId, 7)
       loadExercise(reviewItems, idx + 1)
     }
   }
@@ -118,6 +113,9 @@ export default function ReviewPage() {
         const xpEvent = await awardXP(user.id, 'review_complete', exercise.technique)
         setLastXP(xpEvent.amount)
         setShowXP(true)
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('calcmaster:refresh'))
       }
     } catch (err) {
       console.error('[ReviewPage] Erro ao salvar revisão:', err)

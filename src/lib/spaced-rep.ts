@@ -68,34 +68,67 @@ export function calculateNextReview(
   }
 }
 
-// Busca módulos com revisão vencida para o usuário
+// Busca módulos com revisão vencida para o usuário.
+// Filtra registros órfãos (módulo apagado/despublicado/sem técnica)
+// que gerariam alerta de revisão sem exercício carregável.
 export async function getDueReviews(userId: string): Promise<Array<{
   moduleId: string
   nextReviewAt: string
   daysPastDue: number
+  technique: string
 }>> {
   const today = new Date().toISOString().split('T')[0]
 
-  const { data } = await supabase
+  const { data: srRows } = await supabase
     .from('spaced_repetition')
     .select('module_id, next_review_at')
     .eq('user_id', userId)
     .lte('next_review_at', today)
     .order('next_review_at', { ascending: true })
 
-  if (!data) return []
+  if (!srRows || srRows.length === 0) return []
 
-  return data.map(row => {
-    const due      = new Date(row.next_review_at)
-    const now      = new Date()
-    const diffDays = Math.floor((now.getTime() - due.getTime()) / (1000 * 60 * 60 * 24))
+  const moduleIds = (srRows as Array<{ module_id: string }>).map(r => r.module_id)
+  const { data: modRows } = await supabase
+    .from('modules')
+    .select('id, technique, is_published')
+    .in('id', moduleIds)
 
-    return {
-      moduleId:    row.module_id,
-      nextReviewAt: row.next_review_at,
-      daysPastDue: Math.max(0, diffDays),
-    }
-  })
+  const techByModule = new Map<string, string>()
+  for (const m of (modRows ?? []) as Array<{ id: string; technique: string | null; is_published: boolean }>) {
+    if (m.is_published && m.technique) techByModule.set(m.id, m.technique)
+  }
+
+  return (srRows as Array<{ module_id: string; next_review_at: string }>)
+    .filter(r => techByModule.has(r.module_id))
+    .map(row => {
+      const due      = new Date(row.next_review_at)
+      const now      = new Date()
+      const diffDays = Math.floor((now.getTime() - due.getTime()) / (1000 * 60 * 60 * 24))
+
+      return {
+        moduleId:     row.module_id,
+        nextReviewAt: row.next_review_at,
+        daysPastDue:  Math.max(0, diffDays),
+        technique:    techByModule.get(row.module_id) as string,
+      }
+    })
+}
+
+// Adia uma revisão que não pôde ser executada (ex.: gerador
+// de exercício falhou) para evitar alerta fantasma.
+export async function postponeReview(
+  userId: string,
+  moduleId: string,
+  days = 7
+): Promise<void> {
+  const next = addDays(new Date(), days).toISOString().split('T')[0]
+  const { error } = await supabase
+    .from('spaced_repetition')
+    .update({ next_review_at: next })
+    .eq('user_id', userId)
+    .eq('module_id', moduleId)
+  if (error) console.error('[postponeReview] failed:', error)
 }
 
 // Atualiza o registro de spaced repetition após uma sessão
@@ -122,7 +155,7 @@ export async function updateSpacedRepetition(
 
   const nextReviewDate = result.nextReviewDate.toISOString().split('T')[0]
 
-  await supabase.from('spaced_repetition').upsert({
+  const { error } = await supabase.from('spaced_repetition').upsert({
     user_id:        userId,
     module_id:      moduleId,
     interval_days:  result.nextInterval,
@@ -131,6 +164,7 @@ export async function updateSpacedRepetition(
     next_review_at: nextReviewDate,
     last_accuracy:  accuracy,
   }, { onConflict: 'user_id,module_id' })
+  if (error) console.error('[updateSpacedRepetition] upsert failed:', error)
 
   return result
 }
