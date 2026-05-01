@@ -5,7 +5,8 @@
       "Bash(claude install:*)",
       "mcp__plugin_context-mode_context-mode__ctx_stats",
       "Bash(npm install:*)",
-      "Bash(npx vitest:*)"
+      "Bash(npx vitest:*)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }

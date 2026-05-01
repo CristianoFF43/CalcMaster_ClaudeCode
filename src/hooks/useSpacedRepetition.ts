@@ -5,6 +5,7 @@ export interface DueReview {
   moduleId: string
   nextReviewAt: string
   daysPastDue: number
+  technique: string
 }
 
 export function useSpacedRepetition(userId: string | undefined) {
