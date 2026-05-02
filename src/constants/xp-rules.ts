@@ -14,6 +14,7 @@ export const XP_RULES = {
   technique_pick_correct:  15,
   phase_quiz_complete:    100,   // base — escalonado externamente por accuracy%
   phase_quiz_time_bonus:   20,   // bônus por terminar com tempo sobrando
+  weekly_winner_bonus:    200,   // creditado via RPC close_previous_week()
 } as const
 
 export type XPReason = keyof typeof XP_RULES

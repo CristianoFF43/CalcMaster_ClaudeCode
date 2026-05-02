@@ -23,6 +23,7 @@ import ProfilePage      from '@/pages/profile/ProfilePage'
 import PaywallPage      from '@/pages/paywall/PaywallPage'
 import AdminPage        from '@/pages/admin/AdminPage'
 import PhaseQuizPage   from '@/pages/phase-quiz/PhaseQuizPage'
+import RankingPage     from '@/pages/ranking/RankingPage'
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/dashboard"    element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/skill-tree"   element={<ProtectedRoute><SkillTree /></ProtectedRoute>} />
         <Route path="/achievements" element={<ProtectedRoute><AchievementsPage /></ProtectedRoute>} />
+        <Route path="/ranking"      element={<ProtectedRoute><RankingPage /></ProtectedRoute>} />
         <Route path="/profile"      element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/upgrade"      element={<ProtectedRoute><PaywallPage /></ProtectedRoute>} />
 

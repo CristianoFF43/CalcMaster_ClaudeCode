@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/dashboard',    icon: '⬡', label: 'Início'     },
   { to: '/skill-tree',   icon: '◈', label: 'Mapa'       },
   { to: '/review',       icon: '↺', label: 'Revisão'    },
+  { to: '/ranking',      icon: '🏆', label: 'Ranking'   },
   { to: '/achievements', icon: '◆', label: 'Conquistas' },
   { to: '/profile',      icon: '◉', label: 'Perfil'     },
 ]
