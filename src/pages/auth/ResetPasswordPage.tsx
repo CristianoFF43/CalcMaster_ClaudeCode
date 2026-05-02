@@ -87,71 +87,29 @@ export default function ResetPasswordPage() {
         return
       }
 
-      const code = getAuthParam('code')
-      const accessToken = getAuthParam('access_token')
-      const refreshToken = getAuthParam('refresh_token')
       const tokenHash = getAuthParam('token_hash')
       const type = getAuthParam('type')
 
-      // 1) PKCE/code flow
-      if (code) {
-        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-        if (!mounted) return
-        if (error || !data.session) {
-          if (await openFormFromExistingSession()) return
-          setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
-          setStep('error')
-          return
-        }
-        openForm()
-        return
-      }
+      // 1) Sessão já criada por detectSessionInUrl=true (caminho feliz).
+      if (await openFormFromExistingSession()) return
 
-      // 2) Hash token flow (access + refresh)
-      if (accessToken && refreshToken) {
-        const { data, error } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        })
-        if (!mounted) return
-        if (error || !data.session) {
-          if (await openFormFromExistingSession()) return
-          setLinkError('Nao foi possivel validar o link de redefinicao. Solicite um novo.')
-          setStep('error')
-          return
-        }
-        openForm()
-        return
-      }
-
-      // 3) token_hash flow (algumas configs/templates)
+      // 2) token_hash flow (template antigo / verificação manual).
       if (tokenHash && type === 'recovery') {
         const { data, error } = await supabase.auth.verifyOtp({
           type: 'recovery',
           token_hash: tokenHash,
         })
         if (!mounted) return
-        if (error || !data.session) {
-          if (await openFormFromExistingSession()) return
-          setLinkError('Link invalido ou expirado. Solicite um novo.')
-          setStep('error')
+        if (!error && data.session) {
+          openForm()
           return
         }
-        openForm()
-        return
       }
 
-      // 4) Sem payload: usa sessão ativa, se existir.
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session) {
-        openForm()
-        return
-      }
-
-      // Fallback: aguarda o evento de recovery/signed-in.
+      // 3) Aguarda evento de recovery/signed-in (Supabase ainda processando hash).
       const authSub = supabase.auth.onAuthStateChange((event, s) => {
         if (!s) return
-        if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
           openForm()
         }
       })
@@ -165,7 +123,7 @@ export default function ResetPasswordPage() {
             : 'Sessao de recuperacao nao encontrada. Abra o link recebido por e-mail.'
         )
         setStep('error')
-      }, 10000)
+      }, 8000)
     }
 
     init()

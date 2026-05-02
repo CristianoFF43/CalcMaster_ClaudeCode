@@ -1,6 +1,8 @@
 // ============================================================
 // CalcMaster - Callback de autenticacao por e-mail
 // Suporta Magic Link, confirmacao de cadastro e recovery
+// Confia em detectSessionInUrl=true: Supabase consome tokens
+// automaticamente. Aqui apenas decidimos o destino final.
 // ============================================================
 
 import { useEffect, useState } from 'react'
@@ -34,91 +36,58 @@ export default function AuthCallback() {
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     let subscription: { unsubscribe: () => void } | null = null
 
-    async function resolveAuthRedirect() {
-      const type = getAuthParam('type')
-      const flow = getAuthParam('flow')
-      const code = getAuthParam('code')
-      const accessToken = getAuthParam('access_token')
-      const refreshToken = getAuthParam('refresh_token')
-      const errorDescription = getAuthParam('error_description')
-      const errorCode = getAuthParam('error_code')
-      const search = window.location.search ?? ''
-      const hash = window.location.hash ?? ''
-      const suffix = `${search}${hash}`
+    const errorDescription = getAuthParam('error_description')
+    const errorCode = getAuthParam('error_code')
+    if (errorCode || errorDescription) {
+      setError(errorDescription ?? 'Falha no link de autenticacao. Solicite um novo.')
+      return
+    }
 
-      if ((errorCode || errorDescription) && !done) {
-        done = true
-        setError(errorDescription ?? 'Falha no link de autenticacao. Solicite um novo.')
-        return
-      }
+    // Recovery: encaminha imediatamente para a tela dedicada,
+    // preservando hash/query para que ela conclua a sessão.
+    const type = getAuthParam('type')
+    if (type === 'recovery') {
+      const suffix = `${window.location.search ?? ''}${window.location.hash ?? ''}`
+      navigate(`/auth/reset-password${suffix}`, { replace: true })
+      return
+    }
 
-      // Recovery: encaminha para a tela dedicada preservando payload.
-      // Evita consumo duplicado do token e loops de redirecionamento.
-      if ((type === 'recovery' || flow === 'recovery') && !done) {
+    const goAfterAuth = () => {
+      if (done) return
+      done = true
+      cleanupAuthUrl()
+      navigate('/dashboard', { replace: true })
+    }
+
+    // 1) Sessão pode já ter sido criada por detectSessionInUrl
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session && !done) goAfterAuth()
+    })
+
+    // 2) Caso ainda esteja em processamento, aguarda o evento
+    const authSub = supabase.auth.onAuthStateChange((event, s) => {
+      if (!s || done) return
+      if (event === 'PASSWORD_RECOVERY') {
         done = true
+        if (subscription) subscription.unsubscribe()
+        const suffix = `${window.location.search ?? ''}${window.location.hash ?? ''}`
         navigate(`/auth/reset-password${suffix}`, { replace: true })
         return
       }
-
-      const goAfterAuth = () => {
-        cleanupAuthUrl()
-        navigate('/dashboard', { replace: true })
-      }
-
-      // 1) Tenta exchange PKCE, se houver code na URL.
-      if (code) {
-        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-        if (!error && data.session && !done) {
-          done = true
-          goAfterAuth()
-          return
-        }
-      }
-
-      // 2) Hash token flow (fallback para templates/configs antigas)
-      if (accessToken && refreshToken) {
-        const { data, error } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        })
-        if (!error && data.session && !done) {
-          done = true
-          goAfterAuth()
-          return
-        }
-      }
-
-      // 3) Fallback: sessao ja criada
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session && !done) {
-        done = true
-        goAfterAuth()
-        return
-      }
-
-      // 4) Ultimo recurso: aguarda evento de auth.
-      const authSub = supabase.auth.onAuthStateChange((event, s) => {
-        if (!s || done) return
-        done = true
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
         if (subscription) subscription.unsubscribe()
+        goAfterAuth()
+      }
+    })
+    subscription = authSub.data.subscription
 
-        if (event === 'PASSWORD_RECOVERY') {
-          navigate(`/auth/reset-password${suffix}`, { replace: true })
-        } else {
-          goAfterAuth()
-        }
-      })
-      subscription = authSub.data.subscription
+    timeoutId = setTimeout(() => {
+      if (!done) {
+        done = true
+        setError('Nao foi possivel validar o link. Solicite um novo.')
+      }
+    }, 8000)
 
-      timeoutId = setTimeout(() => {
-        if (!done) {
-          done = true
-          setError('Nao foi possivel validar o link. Solicite um novo.')
-        }
-      }, 10000)
-    }
-
-    resolveAuthRedirect()
     return () => {
       done = true
       if (timeoutId) clearTimeout(timeoutId)

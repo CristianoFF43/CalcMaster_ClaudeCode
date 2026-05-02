@@ -29,8 +29,14 @@ export const supabase = createClient<CompatDatabase>(supabaseUrl, supabaseAnonKe
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
-    flowType: 'pkce',
+    // detectSessionInUrl: true — Supabase consome tokens do hash/query automaticamente
+    // ao montar o app. Necessário para magic link e recovery funcionarem cross-device.
+    detectSessionInUrl: true,
+    // flowType: 'implicit' — tokens vêm direto no hash (#access_token=...).
+    // PKCE quebra cross-browser pois exige code_verifier no localStorage do
+    // mesmo navegador que originou o pedido. Implicit é compatível com
+    // qualquer device em que o usuário abrir o e-mail.
+    flowType: 'implicit',
     storage: typeof window !== 'undefined' ? window.localStorage : undefined,
   },
 })

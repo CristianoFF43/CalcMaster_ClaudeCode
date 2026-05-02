@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
 
     setBusy(true)
     const { error: err } = await supabase.auth.resetPasswordForEmail(em, {
-      redirectTo: `${window.location.origin}/auth/reset-password?flow=recovery`,
+      redirectTo: `${window.location.origin}/auth/reset-password`,
     })
     setBusy(false)
 
