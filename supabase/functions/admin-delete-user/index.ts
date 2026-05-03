@@ -1,20 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeadersFor, preflight } from '../_shared/cors.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-function json(body: unknown, status = 200): Response {
+function json(req: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeadersFor(req), 'Content-Type': 'application/json' },
   })
 }
 
@@ -24,24 +19,23 @@ function isUUID(value: unknown): value is string {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+  const pre = preflight(req)
+  if (pre) return pre
 
   if (req.method !== 'POST') {
-    return json({ ok: false, error: 'method_not_allowed' }, 405)
+    return json(req, { ok: false, error: 'method_not_allowed' }, 405)
   }
 
   const authHeader = req.headers.get('Authorization') ?? ''
   const jwt = authHeader.replace(/^Bearer\s+/i, '').trim()
   if (!jwt) {
-    return json({ ok: false, error: 'missing_authorization' }, 401)
+    return json(req, { ok: false, error: 'missing_authorization' }, 401)
   }
 
   const { data: authData, error: authError } = await supabase.auth.getUser(jwt)
   const actor = authData.user
   if (authError || !actor) {
-    return json({ ok: false, error: 'invalid_authorization' }, 401)
+    return json(req, { ok: false, error: 'invalid_authorization' }, 401)
   }
 
   const { data: roleRow } = await supabase
@@ -52,23 +46,23 @@ Deno.serve(async (req: Request) => {
     .maybeSingle()
 
   if (roleRow?.role !== 'admin') {
-    return json({ ok: false, error: 'forbidden' }, 403)
+    return json(req, { ok: false, error: 'forbidden' }, 403)
   }
 
   let body: Record<string, unknown>
   try {
     body = await req.json()
   } catch {
-    return json({ ok: false, error: 'invalid_json' }, 400)
+    return json(req, { ok: false, error: 'invalid_json' }, 400)
   }
 
   const userId = body.userId
   if (!isUUID(userId)) {
-    return json({ ok: false, error: 'invalid_user_id' }, 400)
+    return json(req, { ok: false, error: 'invalid_user_id' }, 400)
   }
 
   if (userId === actor.id) {
-    return json({ ok: false, error: 'cannot_delete_self' }, 400)
+    return json(req, { ok: false, error: 'cannot_delete_self' }, 400)
   }
 
   const { data: profile } = await supabase
@@ -91,7 +85,7 @@ Deno.serve(async (req: Request) => {
       },
     })
 
-    return json({ ok: false, error: 'delete_failed', message: deleteError.message }, 500)
+    return json(req, { ok: false, error: 'delete_failed', message: deleteError.message }, 500)
   }
 
   await supabase.from('audit_logs').insert({
@@ -105,5 +99,5 @@ Deno.serve(async (req: Request) => {
     },
   })
 
-  return json({ ok: true })
+  return json(req, { ok: true })
 })
