@@ -346,9 +346,23 @@ export default function LandingPage() {
             />
           </div>
           <div style={styles.footerLinks}>
-            <span style={styles.footerLink}>Termos de Uso</span>
+            <a
+              href="/termos"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ ...styles.footerLink, textDecoration: 'none' }}
+            >
+              Termos de Uso
+            </a>
             <span style={styles.footerSep}>·</span>
-            <span style={styles.footerLink}>Política de Privacidade</span>
+            <a
+              href="/privacidade"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ ...styles.footerLink, textDecoration: 'none' }}
+            >
+              Política de Privacidade
+            </a>
             <span style={styles.footerSep}>·</span>
             <span style={styles.footerLink} onClick={() => navigate('/login')}>Entrar</span>
           </div>

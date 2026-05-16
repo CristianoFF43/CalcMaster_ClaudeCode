@@ -6,6 +6,10 @@ import ProtectedRoute from '@/components/layout/ProtectedRoute'
 // Landing
 import LandingPage from '@/pages/landing/LandingPage'
 
+// Legal
+import TermsPage   from '@/pages/legal/TermsPage'
+import PrivacyPage from '@/pages/legal/PrivacyPage'
+
 // Auth
 import MagicLinkPage      from '@/pages/auth/MagicLinkPage'
 import AuthCallback       from '@/pages/auth/AuthCallback'
@@ -53,6 +57,10 @@ export default function App() {
 
         {/* Admin — requer role admin */}
         <Route path="/admin/*" element={<ProtectedRoute requireAdmin><AdminPage /></ProtectedRoute>} />
+
+        {/* Legal — públicas (abertas em nova aba pelo footer) */}
+        <Route path="/termos"       element={<TermsPage />} />
+        <Route path="/privacidade"  element={<PrivacyPage />} />
 
         {/* Landing & Redirects */}
         <Route path="/"  element={<LandingPage />} />
