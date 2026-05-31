@@ -141,6 +141,7 @@ export default function UserProgressModal({ userId, userEmail, userDisplayName, 
         inset: 0,
         background: 'rgba(2,2,8,0.72)',
         backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
         zIndex: 80,
         display: 'flex',
         alignItems: isMobile ? 'flex-start' : 'center',
@@ -154,7 +155,9 @@ export default function UserProgressModal({ userId, userEmail, userDisplayName, 
         style={{
           width: '100%',
           maxWidth: 920,
-          maxHeight: isMobile ? '100vh' : '90vh',
+          maxHeight: isMobile
+            ? 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))'
+            : '90dvh',
           background: '#0F0F17',
           border: '1px solid rgba(255,255,255,0.08)',
           borderRadius: isMobile ? 0 : 22,
