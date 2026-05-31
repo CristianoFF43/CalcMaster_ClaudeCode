@@ -57,12 +57,12 @@ export default function AdminPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF' }}>
+    <div style={{ minHeight: '100dvh', background: '#0A0A0F', color: '#F8F8FF' }}>
       <div
         style={{
           display: isTablet ? 'block' : 'grid',
           gridTemplateColumns: isTablet ? undefined : '272px minmax(0, 1fr)',
-          minHeight: '100vh',
+          minHeight: '100dvh',
         }}
       >
         <aside
@@ -75,8 +75,8 @@ export default function AdminPage() {
             backdropFilter: 'blur(16px)',
             borderRight: isTablet ? 'none' : '1px solid rgba(255,255,255,0.08)',
             borderBottom: isTablet ? '1px solid rgba(255,255,255,0.08)' : 'none',
-            height: isTablet ? 'auto' : '100vh',
-            maxHeight: '100vh',
+            height: isTablet ? 'auto' : '100dvh',
+            maxHeight: '100dvh',
             overflowY: isTablet ? 'visible' : 'auto',
             display: 'flex',
             flexDirection: 'column',

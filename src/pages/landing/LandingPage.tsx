@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // CalcMaster — Landing Page
 // Rota: /  (pública, antes do login)
 // ============================================================
@@ -380,7 +380,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: '#0A0A0F',
     color: '#F8F8FF',
     fontFamily: '"Outfit", system-ui, sans-serif',
-    minHeight: '100vh',
+    minHeight: '100dvh',
     overflowX: 'hidden',
   },
 

@@ -202,7 +202,7 @@ export default function ProfilePage() {
 
 const styles: Record<string, React.CSSProperties> = {
   root: {
-    minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF',
+    minHeight: '100dvh', background: '#0A0A0F', color: '#F8F8FF',
     fontFamily: '"Outfit", system-ui, sans-serif', paddingBottom: 48,
   },
   header: {

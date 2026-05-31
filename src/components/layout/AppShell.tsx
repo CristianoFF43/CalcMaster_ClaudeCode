@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // CalcMaster — AppShell
 // Desktop: sidebar lateral | Mobile: bottom navigation bar
 // ============================================================
@@ -30,7 +30,7 @@ export default function AppShell({ children }: AppShellProps) {
   const isNarrow = useIsMobile(430)
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#0A0A0F', color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif' }}>
+    <div style={{ display: 'flex', minHeight: '100dvh', background: '#0A0A0F', color: '#F8F8FF', fontFamily: '"Outfit", system-ui, sans-serif' }}>
 
       {/* ── Sidebar (desktop only) ── */}
       {!isMobile && (
@@ -118,7 +118,7 @@ export default function AppShell({ children }: AppShellProps) {
       )}
 
       {/* ── Main content ── */}
-      <main style={{ flex: 1, overflow: 'auto', minHeight: '100vh', paddingBottom: isMobile ? (isNarrow ? 112 : 102) : 0 }}>
+      <main style={{ flex: 1, overflow: 'auto', minHeight: '100dvh', paddingBottom: isMobile ? `calc(${isNarrow ? 112 : 102}px + env(safe-area-inset-bottom))` : 0 }}>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -159,7 +159,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex', flexDirection: 'column',
     padding: '24px 0',
     position: 'sticky', top: 0,
-    height: '100vh', gap: 8,
+    height: '100dvh', gap: 8,
   },
   logo: {
     display: 'flex', alignItems: 'center',
@@ -237,6 +237,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex', zIndex: 100,
     minHeight: 78,
     backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
     paddingBottom: 'env(safe-area-inset-bottom)',
   },
   mobileNavItem: {

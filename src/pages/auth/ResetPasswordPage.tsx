@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // CalcMaster - Redefinir senha por link de recovery
 // ============================================================
 
@@ -304,7 +304,7 @@ const STRENGTH_LABEL: Record<number, string> = {
 
 const s: Record<string, CSSProperties> = {
   container: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: '#0A0A0F',
     display: 'flex',
     flexDirection: 'column',

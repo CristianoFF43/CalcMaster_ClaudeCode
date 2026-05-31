@@ -49,10 +49,13 @@
 /* ─── Reset & Base ─── */
 *, *::before, *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
   color-scheme: dark;
+  /* iOS: evita scroll horizontal por safe-area */
+  overflow-x: hidden;
 }
 
 body {
@@ -64,12 +67,25 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* iOS: respeita safe-area lateral (landscape com notch) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 #root {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+/* ─── Safe-area utilities (iOS notch / home bar) ─── */
+.safe-top    { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-pb-nav { padding-bottom: calc(env(safe-area-inset-bottom) + var(--nav-h, 0px)); }
+
+/* Inputs: previne auto-zoom no iOS (font-size deve ser >=16px) */
+input, select, textarea {
+  font-size: 16px;
 }
 
 /* ─── Google Fonts ─── */

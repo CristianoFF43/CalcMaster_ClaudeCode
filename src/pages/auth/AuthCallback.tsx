@@ -98,7 +98,7 @@ export default function AuthCallback() {
   if (error) {
     return (
       <div style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: '#0A0A0F',
         display: 'flex',
         alignItems: 'center',
@@ -129,7 +129,7 @@ export default function AuthCallback() {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: '100dvh',
       background: '#0A0A0F',
       display: 'flex',
       alignItems: 'center',

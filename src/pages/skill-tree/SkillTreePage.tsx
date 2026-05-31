@@ -116,12 +116,12 @@ function NodeDetailPanel({ module, status, isPremium, isMobile, isNarrow, onClos
             top: 'auto', transform: 'none', width: '100%',
             borderRadius: 18, borderLeft: 'none', borderRight: 'none',
             borderBottom: '1px solid rgba(124,58,237,0.3)',
-            maxHeight: `calc(100vh - ${mobileBottomOffset + 22}px - env(safe-area-inset-bottom))`,
+            maxHeight: `calc(100dvh - ${mobileBottomOffset + 22}px - env(safe-area-inset-bottom))`,
             overflowY: 'auto', padding: '20px 16px 26px',
           }
           : {
             top: 80, bottom: 20, transform: 'none',
-            maxHeight: 'calc(100vh - 100px)', overflowY: 'auto',
+            maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto',
             padding: '24px 22px',
           }),
       }}

@@ -66,7 +66,7 @@ export default function LegalLayout({ title, updatedAt, children }: Props) {
 
 const styles: Record<string, React.CSSProperties> = {
   root: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: '#0A0A0F',
     color: '#F8F8FF',
     fontFamily: '"Outfit", system-ui, sans-serif',
