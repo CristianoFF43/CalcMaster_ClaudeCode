@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // CalcMaster — Esqueci minha senha
 // Envia e-mail de redefinição via Supabase
 // ============================================================
@@ -82,6 +82,10 @@ export default function ForgotPasswordPage() {
                 onChange={e => setEmail(e.target.value)}
                 style={s.input}
                 autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                 disabled={busy}
                 autoFocus
               />

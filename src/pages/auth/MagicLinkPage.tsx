@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // CalcMaster — Página de Login (Bloco 2)
 // Dois métodos: e-mail + senha  |  link mágico
 // ============================================================
@@ -168,6 +168,10 @@ export default function MagicLinkPage() {
                     onChange={e => setEmail(e.target.value)}
                     style={s.input}
                     autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     disabled={isBusy}
                     autoFocus
                   />
@@ -270,6 +274,10 @@ export default function MagicLinkPage() {
                     onChange={e => setMagicEmail(e.target.value)}
                     style={s.input}
                     autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     disabled={isSending}
                     autoFocus
                   />
@@ -321,7 +329,7 @@ function translateError(msg: string): string {
 
 const s: Record<string, CSSProperties> = {
   container: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: '#0A0A0F',
     display: 'flex',
     flexDirection: 'column',

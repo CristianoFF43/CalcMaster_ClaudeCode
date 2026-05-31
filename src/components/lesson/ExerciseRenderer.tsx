@@ -225,7 +225,13 @@ export default function ExerciseRenderer({
         <div style={styles.inputRow}>
           <motion.input
             ref={inputRef}
-            type="number"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             value={inputValue}
             onChange={e => {
               setInputValue(e.target.value)

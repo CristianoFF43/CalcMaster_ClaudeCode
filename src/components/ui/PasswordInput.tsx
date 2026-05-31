@@ -10,7 +10,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   inputStyle?: CSSProperties
 }
 
-export default function PasswordInput({ inputStyle, style, ...props }: Props) {
+export default function PasswordInput({ inputStyle, style, autoComplete, autoCapitalize, autoCorrect, spellCheck, ...props }: Props) {
   const [visible, setVisible] = useState(false)
 
   return (
@@ -18,6 +18,10 @@ export default function PasswordInput({ inputStyle, style, ...props }: Props) {
       <input
         {...props}
         type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete ?? 'current-password'}
+        autoCapitalize={autoCapitalize ?? 'off'}
+        autoCorrect={autoCorrect ?? 'off'}
+        spellCheck={spellCheck ?? false}
         style={{
           background: '#1A1A26',
           border: '1px solid rgba(255,255,255,0.12)',

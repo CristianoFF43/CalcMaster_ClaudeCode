@@ -178,8 +178,6 @@ export default function PaywallPage() {
 
                 <motion.a
                   href={p.cta}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   style={{ ...s.cta, ...(p.highlight ? s.ctaHL : s.ctaSecondary) }}
                   whileHover={{ y: -2, boxShadow: p.highlight ? '0 0 28px rgba(124,58,237,0.6)' : '0 0 12px rgba(124,58,237,0.3)' }}
                   whileTap={{ scale: 0.97 }}
@@ -223,7 +221,7 @@ export default function PaywallPage() {
 
 const s: Record<string, CSSProperties> = {
   root: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: '#0A0A0F',
     color: '#F8F8FF',
     fontFamily: '"Outfit", system-ui, sans-serif',
