@@ -253,7 +253,6 @@ export default function ExerciseRenderer({
             }}
             animate={feedback.isCorrect === false ? { x: [0, -6, 6, -4, 4, 0] } : {}}
             transition={{ duration: 0.3 }}
-            autoComplete="off"
           />
           <motion.button
             type="submit"
