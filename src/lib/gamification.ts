@@ -89,38 +89,27 @@ export async function awardXP(
   // (que filtra xp_transactions por reason) fica errada.
   const safeRef = safeUuidRef(referenceId)
 
-  const { error: insErr } = await (supabase as any).from('xp_transactions').insert({
-    user_id: userId,
-    amount: finalBaseAmount,
-    reason,
-    reference_id: safeRef,
-  })
-  if (insErr) console.error('[awardXP] xp_transactions insert failed:', insErr, { reason, userId })
+  const { data: rpcData, error: rpcErr } = await (supabase as any)
+    .rpc('award_xp', { p_amount: finalBaseAmount, p_reason: reason, p_reference_id: safeRef })
+  if (rpcErr) console.error('[awardXP] award_xp RPC failed:', rpcErr, { reason, userId })
 
   if (bonusReason && finalBonusAmount > 0) {
-    const { error: bonusErr } = await (supabase as any).from('xp_transactions').insert({
-      user_id: userId,
-      amount: finalBonusAmount,
-      reason: bonusReason,
-      reference_id: safeRef,
-    })
-    if (bonusErr) console.error('[awardXP] bonus xp_transactions insert failed:', bonusErr, { bonusReason })
+    const { error: bonusErr } = await (supabase as any)
+      .rpc('award_xp', { p_amount: finalBonusAmount, p_reason: bonusReason, p_reference_id: safeRef })
+    if (bonusErr) console.error('[awardXP] award_xp bonus RPC failed:', bonusErr, { bonusReason })
   }
 
-  const newXP    = (profile.xp_total ?? 0) + finalAmount
-  const newLevel = getLevelFromXP(newXP).level
-
-  const { error: updErr } = await supabase
-    .from('profiles')
-    .update({ xp_total: newXP, level: newLevel })
-    .eq('id', userId)
-  if (updErr) console.error('[awardXP] profile update failed:', updErr)
+  const newXP    = (rpcData as any)?.xp_total ?? (profile.xp_total ?? 0) + finalAmount
+  const newLevel = (rpcData as any)?.level    ?? getLevelFromXP(newXP).level
 
   return {
     amount: finalAmount,
     reason,
     bonusAmount: finalBonusAmount > 0 ? finalBonusAmount : undefined,
     bonusReason,
+    newXP,
+    newLevel,
+    leveledUp: (rpcData as any)?.leveled_up ?? false,
   }
 }
 

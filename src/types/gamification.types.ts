@@ -48,4 +48,7 @@ export interface XPGainEvent {
   reason: string
   bonusAmount?: number
   bonusReason?: string
+  newXP?: number
+  newLevel?: number
+  leveledUp?: boolean
 }

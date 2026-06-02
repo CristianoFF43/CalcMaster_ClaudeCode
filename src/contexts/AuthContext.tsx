@@ -131,12 +131,7 @@ async function fetchPlan(userId: string): Promise<FetchPlanResult> {
           && isActiveSubscription(profile)
           && hasPlusGracePeriodPassed(profile)
         ) {
-          ;(supabase as any)
-            .from('profiles')
-            .update({ plan: 'plus' })
-            .eq('id', userId)
-            .then(() => {})
-            .catch(() => {})
+          ;(supabase as any).rpc('sync_profile_plan').then(() => {}).catch(() => {})
           setCachedPlan(userId, 'plus')
           return { plan: 'plus' as Plan, reliable: true }
         }
@@ -146,12 +141,7 @@ async function fetchPlan(userId: string): Promise<FetchPlanResult> {
           && profile.plan !== 'started'
           && shouldDowngradeManagedPlan(profile)
         ) {
-          ;(supabase as any)
-            .from('profiles')
-            .update({ plan: 'started' })
-            .eq('id', userId)
-            .then(() => {})
-            .catch(() => {})
+          ;(supabase as any).rpc('sync_profile_plan').then(() => {}).catch(() => {})
         }
 
         setCachedPlan(userId, resolvedPlan)
