@@ -591,34 +591,19 @@ export default function PhaseQuizPage() {
       )
 
       if (totalXP > 0) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('xp_total')
-          .eq('id', userId)
-          .single()
-
-        const currentXP = (profile?.xp_total ?? 0) as number
-
-        await supabase.from('xp_transactions').insert({
-          user_id: userId,
-          amount: baseXP,
-          reason: 'phase_quiz_complete' as any,
-          reference_id: MODULE_KEY,
+        await (supabase as any).rpc('award_xp', {
+          p_amount: baseXP,
+          p_reason: 'phase_quiz_complete',
+          p_reference_id: null,
         })
 
         if (bonus > 0) {
-          await supabase.from('xp_transactions').insert({
-            user_id: userId,
-            amount: bonus,
-            reason: 'phase_quiz_time_bonus' as any,
-            reference_id: MODULE_KEY,
+          await (supabase as any).rpc('award_xp', {
+            p_amount: bonus,
+            p_reason: 'phase_quiz_time_bonus',
+            p_reference_id: null,
           })
         }
-
-        await supabase
-          .from('profiles')
-          .update({ xp_total: currentXP + totalXP })
-          .eq('id', userId)
 
         await checkAndUnlockAchievements(userId)
         window.dispatchEvent(new Event('calcmaster:refresh'))
